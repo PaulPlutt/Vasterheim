@@ -722,6 +722,7 @@
         return (cityName || "").replace(/[:\\\/\?\*\[\]']/g, "").trim().substring(0, 80) || "Okand";
     }
 
+    var npcsLoadedForCity = null; // sätts när just den stadens invånare är hämtade (skiljer 'ingen bor här' från 'inte laddat än')
     var loadedCityName = null; // vilken stads data som just nu ligger i contentBank.buildings/savedNPCs
 
     // Tolkar en textkodad polygon ("x1,y1;x2,y2;x3,y3") till en punktlista Leaflet kan rita.
@@ -806,66 +807,18 @@
     }
     var CITY_CANVAS_SIZE = 1000;
 
-    // Färg per byggnadstyp - samma palett som stadsgeneratorn (p5.js), för konsekvens.
-    // "Nöje" och "Sjukvård" är nya kategorier (se KATEGORI_FOR_TYP nedan) för sådant som
-    // inte riktigt är Hantverk eller Stadshus.
+    // Färg per byggnadstyp - samma palett som stadsgeneratorn (p5.js), för konsekvens
     const TYP_FARG = {
         "Bostad": "#8b5a2b", "Handel": "#daa520", "Taverna": "#b22222", "Värdshus": "#cd853f",
         "Hantverk": "#696969", "Religiös": "#ff8c00", "Vakt": "#191970",
-        "Stadshus": "#464678", "Borg": "#6a1b9a", "Skola": "#4a90a4", "Övrigt": "#556b2f",
-        "Nöje": "#c2185b", "Sjukvård": "#2e8b57"
+        "Stadshus": "#464678", "Borg": "#6a1b9a", "Skola": "#4a90a4", "Övrigt": "#556b2f"
     };
-
-    // NYTT: Byggnadstyper-fliken i kalkylarket listar ~90 detaljerade byggnadstyper
-    // (Smedja, Handelsbod, Apotek, Kyrka, Bordell, osv) som "Generera befolkning"
-    // kan slumpa fram. Varken färgläggningen eller planritnings-generatorn känner
-    // till alla dessa namn rakt av - den här mappningen översätter varje detaljerad
-    // typ till en av de arketyper (Bostad/Handel/Hantverk/...) som redan har en
-    // färg och en rumsmall. Byggnadens EGNA namn/typ visas fortfarande oförändrat
-    // i popupen - det är bara färgen och rumsindelningen som normaliseras.
-    const KATEGORI_FOR_TYP = {
-        "Hem": "Bostad", "Bostadshus": "Bostad", "Smedsmästarens bostad": "Bostad",
-        "Mjölnarbostad": "Bostad", "Fiskarstuga": "Bostad", "Jägarekoja": "Bostad", "Skogvaktartorp": "Bostad",
-        "Taverna": "Taverna", "Kvarterskrog": "Taverna", "Gästabudssal": "Taverna", "Tehus": "Taverna", "Kafé": "Taverna",
-        "Värdshus": "Värdshus", "Vandrarhem": "Värdshus",
-        "Smedja": "Hantverk", "Smedja vid gruvan": "Hantverk", "Bageri": "Hantverk", "Skomakeri": "Hantverk",
-        "Skrädderi": "Hantverk", "Kvarn": "Hantverk", "Vattenmölla": "Hantverk", "Garveri": "Hantverk",
-        "Bryggeri": "Hantverk", "Slakteri": "Hantverk", "Örtasmedja": "Hantverk", "Snickeri": "Hantverk",
-        "Vagnmakeri": "Hantverk", "Vagnmakare": "Hantverk", "Krukmakeri": "Hantverk", "Sadelmakeri": "Hantverk",
-        "Sadelkammare": "Hantverk", "Häststall": "Hantverk", "Pansarsmedja": "Hantverk", "Glasblåseri": "Hantverk",
-        "Tunnbinderi": "Hantverk", "Stenhuggeri": "Hantverk", "Repslageri": "Hantverk", "Ljusstöperi": "Hantverk",
-        "Urmakeri": "Hantverk", "Pappersbruk": "Hantverk", "Varv": "Hantverk", "Skeppsbygge": "Hantverk",
-        "Kalkbrännugn": "Hantverk", "Tegelbruk": "Hantverk", "Vinfatseri": "Hantverk", "Destilleri": "Hantverk",
-        "Handelsbod": "Handel", "Fiskbod": "Handel", "Köttmarknad": "Handel", "Bokhandel": "Handel",
-        "Apotek": "Handel", "Vapenaffär": "Handel", "Fiskmarknad": "Handel", "Guldsmedsaffär": "Handel",
-        "Juvelerare": "Handel", "Magibutik": "Handel", "Auktionshus": "Handel", "Skrothandel": "Handel",
-        "Pantbank": "Handel", "Växell1kontor": "Handel", "Växelkontor": "Handel",
-        "Kyrka": "Religiös", "Tempel": "Religiös", "Katedral": "Religiös", "Kloster": "Religiös",
-        "Vaktstation": "Vakt", "Tillsynskontor": "Vakt", "Fängelse": "Vakt", "Skampåle": "Vakt",
-        "Tullstation": "Vakt", "Vakt- och försvarstorn": "Vakt",
-        "Stadshus": "Stadshus", "Bankpalats": "Stadshus", "Tullhus": "Stadshus", "Hamnkontor": "Stadshus",
-        "Gruvkontor": "Stadshus",
-        "Kasern": "Borg", "Borg": "Borg", "Citadell": "Borg",
-        "Bibliotek": "Skola", "Akademi": "Skola", "Universitet": "Skola", "Skola": "Skola",
-        "Badhus": "Nöje", "Frisersalong": "Nöje", "Gilleshus": "Nöje", "Klubblokal": "Nöje",
-        "Spelhus": "Nöje", "Bordell": "Nöje", "Teater": "Nöje", "Arena": "Nöje",
-        "Sjukstuga": "Sjukvård", "Tandläkarmottagning": "Sjukvård",
-        "Spannmålsmagasin": "Övrigt", "Fyr": "Övrigt", "Magasinsbyggnad": "Övrigt", "Krutdurk": "Övrigt",
-        "Vapenförråd": "Övrigt", "Vindkraftverk": "Övrigt", "Malm- och mineralförråd": "Övrigt",
-        "Vattenreservoar": "Övrigt", "Vindskydd": "Övrigt"
-    };
-    // Slår upp en byggnads arketyp: exakt träff (redan en känd arketyp, t.ex. i
-    // befintliga städer) vinner alltid, annars slås den detaljerade typen upp i
-    // KATEGORI_FOR_TYP, med "Övrigt" som sista utväg.
-    function kategoriForTyp(typ) {
+    function fargForTyp(typ) {
+        // Bakåtkompatibilitet med äldre data som fortfarande har snedstreck i namnet
         const ALIAS = { "Taverna/Värdshus": "Taverna", "Stadshus/Rådhus": "Stadshus",
                          "Handel/Butik": "Handel", "Vakt/Säkerhet": "Vakt", "Borg/Palats": "Borg" };
         const uppslag = ALIAS[typ] || typ;
-        if (TYP_FARG[uppslag]) return uppslag;
-        return KATEGORI_FOR_TYP[uppslag] || "Övrigt";
-    }
-    function fargForTyp(typ) {
-        return TYP_FARG[kategoriForTyp(typ)] || "#f1c40f";
+        return TYP_FARG[uppslag] || "#f1c40f";
     }
 
     // ============================================================
@@ -890,487 +843,554 @@
         };
     }
 
-    // Rumsmallar per byggnadstyp: hur många rum, vad de heter, och vilka möbler.
-    // Rumsmallar per byggnadskategori. Varje kategori har en eller flera "tiers"
-    // (efter golvyta i kvm) och varje tier anger BÅDE rumslistan OCH exakt vilket
-    // rum som är entrérummet - inget mer gissande utifrån en delad "publika rum"-
-    // lista, som annars kan krocka mellan kategorier (t.ex. "Kök" är naturligt
-    // publikt i en bostad, men ska ALDRIG vara entrérum i ett värdshus).
+    // Rumsmallar per byggnadstyp: hur många rum, vad de heter, och vilka möbler
+    // (enkla, få per rum - ingen detaljnivå med t.ex. flaskor eller tavlor).
     const RUMSMALLAR = {
-        "Bostad": { tiers: [
-            { max: 45, rum: ["Allrum"], entre: "Allrum" },
-            { max: 90, rum: ["Kök/Allrum", "Sovrum"], entre: "Kök/Allrum" },
-            { max: Infinity, rum: ["Kök", "Allrum", "Sovrum"], entre: "Allrum" }
-        ]},
-        "Taverna": { tiers: [
-            { max: 70, rum: ["Krogsal", "Krogkök"], entre: "Krogsal", kallare: true },
-            { max: Infinity, rum: ["Krogsal", "Krogkök", "Matsal"], entre: "Krogsal", kallare: true }
-        ]},
-        "Värdshus": { tiers: [
-            { max: 55, rum: ["Skänkrum", "Kök", "Gästrum"], entre: "Skänkrum" },
-            { max: 100, rum: ["Skänkrum", "Kök", "Gästrum", "Gästrum"], entre: "Skänkrum" },
-            { max: Infinity, rum: ["Skänkrum", "Kök", "Förråd", "Gästrum", "Gästrum", "Gästrum"], entre: "Skänkrum" }
-        ]},
-        "Handel": { tiers: [
-            { max: 30, rum: ["Butik"], entre: "Butik" },
-            { max: 60, rum: ["Butik", "Förråd"], entre: "Butik" },
-            { max: Infinity, rum: ["Butik", "Förråd", "Kontor"], entre: "Butik" }
-        ]},
-        "Hantverk": { tiers: [{ max: Infinity, rum: ["Verkstad", "Bostad"], entre: "Verkstad" }] },
-        "Religiös": { tiers: [{ max: Infinity, rum: ["Sal", "Sakristia"], entre: "Sal" }] },
-        "Vakt": { tiers: [{ max: Infinity, rum: ["Vaktrum", "Cell"], entre: "Vaktrum" }] },
-        "Stadshus": { tiers: [{ max: Infinity, rum: ["Sal", "Kontor"], entre: "Sal" }] },
-        "Borg": { tiers: [
-            { max: 150, rum: ["Sal", "Sovkammare", "Skattkammare"], entre: "Sal" },
-            { max: Infinity, rum: ["Sal", "Sovkammare", "Skattkammare", "Vaktrum", "Kontor"], entre: "Sal" }
-        ]},
-        "Skola": { tiers: [{ max: Infinity, rum: ["Klassrum", "Klassrum"], entre: "Klassrum" }] },
-        "Nöje": { tiers: [{ max: Infinity, rum: ["Sal", "Kontor"], entre: "Sal" }] },
-        "Sjukvård": { tiers: [{ max: Infinity, rum: ["Mottagning", "Sjuksal"], entre: "Mottagning" }] },
-        "Övrigt": { tiers: [{ max: Infinity, rum: ["Rum", "Förråd"], entre: "Rum" }] }
+        "Bostad": { smaRum: ["Allrum"], medelRum: ["Kök/Allrum", "Sovrum"], storaRum: ["Kök", "Allrum", "Sovrum"] },
+        "Taverna": { rum: ["Skänkrum", "Kök", "Förråd"] },
+        "Värdshus": { rum: ["Skänkrum", "Kök", "Gästrum"] },
+        "Handel": { rum: ["Butik", "Förråd"] },
+        "Hantverk": { rum: ["Verkstad", "Bostad"] },
+        "Religiös": { rum: ["Sal", "Sakristia"] },
+        "Vakt": { rum: ["Vaktrum", "Cell"] },
+        "Stadshus": { rum: ["Sal", "Kontor"] },
+        "Borg": { rum: ["Sal", "Sovkammare", "Skattkammare"] },
+        "Skola": { rum: ["Klassrum", "Klassrum"] },
+        "Övrigt": { rum: ["Rum", "Förråd"] }
     };
-    // Fler och tyngre möbler per rum - fylls på med FURNITURE_STORLEK nedan för att
-    // ge en rimlig fysisk storlek (i meter) åt varje pjäs vid ritning.
+    // Grundmöblering per rumstyp. Dubbletter (t.ex. två "Hyllor") är med flit:
+    // möbler som inte får plats hoppas över automatiskt, så stora rum fylls
+    // och små rum klarar sig med färre. "Säng" hanteras separat och styrs av
+    // antalet boende (se fordelaSangar), inte av listan här.
     const MOBLER_PER_RUM = {
-        "Allrum": ["Bord", "Stolar", "Skåp"], "Kök/Allrum": ["Bord", "Spis", "Skåp"], "Sovrum": ["Säng", "Skåp", "Nattduksbord"],
-        "Kök": ["Spis", "Bord", "Skåp"], "Skänkrum": ["Disk", "Bord", "Stolar"], "Förråd": ["Hyllor", "Tunnor", "Tunnor"],
-        "Gästrum": ["Säng", "Skåp"], "Butik": ["Disk", "Hyllor", "Hyllor"], "Verkstad": ["Arbetsbänk", "Hyllor"],
-        "Bostad": ["Säng", "Bord", "Skåp"], "Sal": ["Bord", "Stolar"], "Sakristia": ["Skåp", "Kista"],
-        "Vaktrum": ["Bord", "Vapenställ"], "Cell": ["Halmbädd"], "Kontor": ["Skrivbord", "Skåp"],
-        "Sovkammare": ["Säng", "Skåp", "Kista"], "Skattkammare": ["Kista", "Kista"], "Klassrum": ["Bänkar", "Bänkar", "Bänkar"],
-        "Mottagning": ["Skrivbord", "Skåp"], "Sjuksal": ["Säng", "Säng", "Skåp"],
-        "Krogsal": ["Bardisk", "Bord", "Stolar"], "Krogkök": ["Spis", "Skåp", "Trappa"], "Matsal": ["Bord", "Stolar"],
-        "Källare": ["Hyllor", "Tunnor", "Tunnor", "Hyllor"]
+        "Allrum": ["Bord", "Stolar", "Bänk", "Bokhylla", "Skåp", "Kista"],
+        "Kök/Allrum": ["Bord", "Spis", "Skåp", "Stolar", "Diskbänk", "Vedkorg", "Bänk"],
+        "Sovrum": ["Skåp", "Nattduksbord", "Kista", "Kista"],
+        "Kök": ["Spis", "Bord", "Skåp", "Diskbänk", "Vedkorg", "Hyllor", "Stolar"],
+        "Skänkrum": ["Disk", "Bord", "Bord", "Pallar", "Hyllor", "Tunnor", "Bänkar", "Härd"],
+        "Förråd": ["Hyllor", "Tunnor", "Lådor", "Säckar", "Hyllor", "Lådor"],
+        "Gästrum": ["Skåp", "Stol", "Kista"],
+        "Butik": ["Disk", "Hyllor", "Hyllor", "Bord", "Lådor", "Fat", "Skåp"],
+        "Verkstad": ["Arbetsbänk", "Hyllor", "Verktygsställ", "Ässja", "Lådor", "Tunnor"],
+        "Bostad": ["Bord", "Skåp", "Stolar", "Kista", "Spis"],
+        "Sal": ["Bord", "Stolar", "Bänkar", "Härd", "Hyllor"],
+        "Sakristia": ["Skåp", "Kista", "Bord", "Hyllor"],
+        "Vaktrum": ["Bord", "Vapenställ", "Stolar", "Skåp", "Vapenställ", "Härd"],
+        "Cell": ["Halmbädd", "Hink"],
+        "Kontor": ["Skrivbord", "Stol", "Hyllor", "Skåp", "Hyllor", "Kista"],
+        "Sovkammare": ["Skåp", "Kista", "Nattduksbord", "Stol"],
+        "Skattkammare": ["Kista", "Hyllor", "Kista", "Kista"],
+        "Klassrum": ["Bänkar", "Bänkar", "Kateder", "Hyllor", "Tavla"],
+        "Rum": ["Bord", "Stol", "Skåp", "Hyllor"]
     };
-    // Ungefärliga verkliga mått [bredd, djup] i meter för varje möbeltyp.
-    const FURNITURE_STORLEK = {
-        "Bord": [1.2, 0.8], "Stolar": [0.9, 0.5], "Säng": [1.4, 2.0], "Skåp": [1.0, 0.5],
-        "Spis": [1.0, 0.7], "Disk": [1.8, 0.6], "Hyllor": [1.6, 0.4], "Tunnor": [0.6, 0.6],
-        "Arbetsbänk": [1.6, 0.7], "Nattduksbord": [0.5, 0.5], "Kista": [0.9, 0.5],
-        "Vapenställ": [1.2, 0.4], "Halmbädd": [1.2, 1.8], "Skrivbord": [1.3, 0.7], "Bänkar": [1.6, 0.5],
-        "Bardisk": [2.0, 0.6], "Trappa": [1.0, 1.0]
-    };
-    // Rum som inte ska få fönster (bakre/mörka utrymmen, eller källaren som redan
-    // saknar väggkontakt med ytterväggen och hanteras separat).
-    const INGA_FONSTER = ["Förråd", "Cell", "Skattkammare", "Sakristia", "Krogkök"];
-    // Rum där sängantalet ska kopplas till byggnadens antal invånare istället för
-    // att alltid vara exakt en säng, oavsett om det bor 1 eller 15 personer där.
-    const SANG_TYP_PER_RUM = { "Sovrum": "Säng", "Sovkammare": "Säng", "Gästrum": "Säng", "Cell": "Halmbädd" };
 
-    // Hämtar rätt tier (rumslista + namngivet entrérum) för en kategori utifrån
-    // byggnadens golvyta.
-    function hamtaRumskonfiguration(kategori, bredd, djup) {
-        const mall = RUMSMALLAR[kategori] || RUMSMALLAR["Övrigt"];
+    // Byggnadsspecifika extramöbler utifrån byggnadens YRKE (inte handritade
+    // layouter): träffar yrket ett av mönstren läggs möblerna till i husets
+    // arbetsrum. Nya yrken = en rad här, ingen ritning.
+    const YRKES_MOBLER = [
+        { match: /smed|hovslag|vapensm|pansar/i, mobler: ["Städ", "Släckkar", "Bälg", "Kolhög"] },
+        { match: /bagar|bröd|konditor/i, mobler: ["Ugn", "Degtråg", "Mjölsäckar", "Brödhyllor"] },
+        { match: /slaktar|köttför|charkut/i, mobler: ["Hackblock", "Krokar", "Saltkar"] },
+        { match: /skräddar|sömm|vävar|tyg|garn/i, mobler: ["Vävstol", "Sybord", "Tygrullar"] },
+        { match: /skomak|garvar|läder|sadelm/i, mobler: ["Läderbänk", "Garvkar", "Lästställ"] },
+        { match: /brygg|ölb|vinm|krögare|värd/i, mobler: ["Bryggkar", "Ölfat", "Tunnor"] },
+        { match: /apotek|örtkun|healer|läkare|fältskär|badare/i, mobler: ["Örtbänk", "Burkar", "Sjukbädd"] },
+        { match: /järn|verktyg|beslag/i, mobler: ["Spikfat", "Verktygsvägg", "Kedjor", "Städ"] },
+        { match: /fisk|jägar|trapper|skinn/i, mobler: ["Fiskkar", "Torkställ", "Nät"] },
+        { match: /bibliotek|skrivar|bokbind|kartograf|skriftlärd|lärd/i, mobler: ["Läsbord", "Bokhyllor", "Skrivpulpet"] },
+        { match: /präst|munk|nunna|tempel|kleriker|gudstj/i, mobler: ["Altare", "Predikstol", "Ljusstakar"] },
+        { match: /väktar|vakt|soldat|kapten|stadsvakt/i, mobler: ["Rustningsställ", "Vapenställ", "Karta"] },
+        { match: /snickar|timmer|träarb|båtb|vagnm/i, mobler: ["Hyvelbänk", "Brädstaplar", "Sågbock"] },
+        { match: /guldsm|juvel|silver/i, mobler: ["Smyckesdisk", "Kassaskåp", "Smältugn"] },
+        { match: /bonde|odlar|lantbr|lada|stall/i, mobler: ["Redskap", "Spannar", "Såkorn"] },
+        { match: /lärare|skolm|mästare/i, mobler: ["Kateder", "Karta", "Tavla"] }
+    ];
+    const ARBETSRUM = ["Verkstad", "Butik", "Sal", "Vaktrum", "Skänkrum", "Kontor", "Klassrum", "Kök", "Rum"];
+
+    // Rum där folk sover, i prioritetsordning, och reservrum om de fylls.
+    const SOVRUM_PRIO = ["Sovrum", "Sovkammare", "Bostad", "Allrum", "Kök/Allrum"];
+    const SOVRUM_RESERV = ["Allrum", "Kök/Allrum", "Kök", "Bostad", "Sovrum", "Sovkammare"];
+
+    // Hur många sängar ryms längs de tre väggarna utan dörr? (ungefär - sparar
+    // plats åt hörn och annan möblering)
+    function sangKapacitet(w, h, dorrVagg) {
+        const insatt = 7, sangL = 30;
+        const langd = { top: w, bottom: w, left: h, right: h };
+        let sum = 0;
+        ["top", "right", "bottom", "left"].forEach(v => {
+            if (v === dorrVagg) return;
+            sum += Math.max(0, Math.floor((langd[v] - 2 * insatt) / (sangL + 4)));
+        });
+        return sum > 0 ? Math.max(1, Math.floor(sum * 0.75)) : 0;
+    }
+
+    // Ljus, varm färgpalett per rum - ger lite variation mellan rummen i samma hus.
+    const RUM_FARGER = ["#fdf6e3", "#f7ead0", "#f2e3c6", "#eee3d2", "#f6ecd9", "#f1e6cd"];
+    function rumFarg(namn, index) {
+        let h = 0;
+        for (let i = 0; i < namn.length; i++) h = (h * 31 + namn.charCodeAt(i)) >>> 0;
+        return RUM_FARGER[(h + index) % RUM_FARGER.length];
+    }
+
+    function valjRumslista(typ, bredd, djup, rng) {
+        const mall = RUMSMALLAR[typ] || RUMSMALLAR["Övrigt"];
+        if (mall.rum) return mall.rum;
+        // Bostad har storleksberoende antal rum
         const yta = bredd * djup;
-        for (const tier of mall.tiers) { if (yta < tier.max) return tier; }
-        return mall.tiers[mall.tiers.length - 1];
+        if (yta < 45) return mall.smaRum;
+        if (yta < 90) return mall.medelRum;
+        return mall.storaRum;
     }
 
-    // Delar upp byggnadens rektangel i N rum via rekursiv delning (BSP): halverar
-    // rumslistan om och om igen längs den längsta sidan, tills varje rum har fått
-    // sin egen rektangel. Fungerar för valfritt antal rum och ger naturligt
-    // varierade proportioner. Ingen "publikt rum"-styrning behövs här längre -
-    // eftersom varje kategori nu pekar ut sitt entrérum explicit (se RUMSMALLAR),
-    // spelar det ingen roll geometriskt var i huset det rummet hamnar; vi hittar
-    // bara vilken av dess väggar som råkar vara en yttervägg (se hittaEntresida).
+    // Delar upp byggnadens rektangel i N rum, enkel rutnäts-/delningslogik.
     function delaUppIRum(bredd, djup, namn, rng) {
-        function delaRek(x, y, w, h, lista) {
-            if (lista.length === 1) return [{ namn: lista[0], x, y, bredd: w, djup: h }];
-            const mitt = Math.ceil(lista.length / 2);
-            const forsta = lista.slice(0, mitt), andra = lista.slice(mitt);
-            const langsBredd = w >= h;
-            const andel = 0.38 + rng() * 0.24; // 38-62%
+        const n = namn.length;
+        const rum = [];
+        if (n === 1) {
+            rum.push({ namn: namn[0], x: 0, y: 0, bredd, djup });
+        } else if (n === 2) {
+            const langsBredd = bredd >= djup;
+            const andel = 0.45 + rng() * 0.2; // 45-65%
             if (langsBredd) {
-                const w1 = w * andel;
-                return [...delaRek(x, y, w1, h, forsta), ...delaRek(x + w1, y, w - w1, h, andra)];
+                rum.push({ namn: namn[0], x: 0, y: 0, bredd: bredd * andel, djup });
+                rum.push({ namn: namn[1], x: bredd * andel, y: 0, bredd: bredd * (1 - andel), djup });
             } else {
-                const h1 = h * andel;
-                return [...delaRek(x, y, w, h1, forsta), ...delaRek(x, y + h1, w, h - h1, andra)];
+                rum.push({ namn: namn[0], x: 0, y: 0, bredd, djup: djup * andel });
+                rum.push({ namn: namn[1], x: 0, y: djup * andel, bredd, djup: djup * (1 - andel) });
+            }
+        } else if (n === 3) {
+            const forstaAndel = 0.4 + rng() * 0.15;
+            const langsBredd = bredd >= djup;
+            if (langsBredd) {
+                const b1 = bredd * forstaAndel, bRest = bredd - b1;
+                rum.push({ namn: namn[0], x: 0, y: 0, bredd: b1, djup });
+                const andraAndel = 0.4 + rng() * 0.2;
+                rum.push({ namn: namn[1], x: b1, y: 0, bredd: bRest, djup: djup * andraAndel });
+                rum.push({ namn: namn[2], x: b1, y: djup * andraAndel, bredd: bRest, djup: djup * (1 - andraAndel) });
+            } else {
+                const d1 = djup * forstaAndel, dRest = djup - d1;
+                rum.push({ namn: namn[0], x: 0, y: 0, bredd, djup: d1 });
+                const andraAndel = 0.4 + rng() * 0.2;
+                rum.push({ namn: namn[1], x: 0, y: d1, bredd: bredd * andraAndel, djup: dRest });
+                rum.push({ namn: namn[2], x: bredd * andraAndel, y: d1, bredd: bredd * (1 - andraAndel), djup: dRest });
+            }
+        } else {
+            // 4+ rum: enkelt 2x2-rutnät med lite varierad storlek
+            const bAndel = 0.42 + rng() * 0.16, dAndel = 0.42 + rng() * 0.16;
+            const positioner = [[0,0], [bAndel,0], [0,dAndel], [bAndel,dAndel]];
+            for (let i = 0; i < Math.min(n, 4); i++) {
+                const [px, py] = positioner[i];
+                rum.push({
+                    namn: namn[i],
+                    x: bredd * px, y: djup * py,
+                    bredd: bredd * (px === 0 ? bAndel : 1 - bAndel),
+                    djup: djup * (py === 0 ? dAndel : 1 - dAndel)
+                });
             }
         }
-        return delaRek(0, 0, bredd, djup, namn);
+        return rum;
     }
 
-    // Hittar alla par av rum som faktiskt delar en vägg (med tillräckligt lång
-    // gemensam sträcka för att en dörr ska vara rimlig där) - det här är vad som
-    // gör att dörrarna nedan hamnar på RÄTT vägg, mellan RÄTT rum, istället för
-    // att bara gissa "mot mitten" som förut.
-    function hittaGranser(rum) {
-        const EPS = 0.05, MIN_OVERLAP = 1.0;
-        const granser = [];
-        for (let i = 0; i < rum.length; i++) {
-            for (let j = i + 1; j < rum.length; j++) {
-                const a = rum[i], b = rum[j];
-                if (Math.abs((a.x + a.bredd) - b.x) < EPS || Math.abs((b.x + b.bredd) - a.x) < EPS) {
-                    const overlap = Math.min(a.y + a.djup, b.y + b.djup) - Math.max(a.y, b.y);
-                    if (overlap > MIN_OVERLAP) {
-                        const delatX = Math.abs((a.x + a.bredd) - b.x) < EPS ? a.x + a.bredd : b.x + b.bredd;
-                        granser.push({ i, j, axel: 'v', pos: delatX, start: Math.max(a.y, b.y), slut: Math.min(a.y + a.djup, b.y + b.djup) });
-                    }
-                }
-                if (Math.abs((a.y + a.djup) - b.y) < EPS || Math.abs((b.y + b.djup) - a.y) < EPS) {
-                    const overlap = Math.min(a.x + a.bredd, b.x + b.bredd) - Math.max(a.x, b.x);
-                    if (overlap > MIN_OVERLAP) {
-                        const delatY = Math.abs((a.y + a.djup) - b.y) < EPS ? a.y + a.djup : b.y + b.djup;
-                        granser.push({ i, j, axel: 'h', pos: delatY, start: Math.max(a.x, b.x), slut: Math.min(a.x + a.bredd, b.x + b.bredd) });
-                    }
-                }
-            }
-        }
-        return granser;
-    }
-
-    // Hittar vilken/vilka av byggnadens fyra ytterväggar ett givet rum gränsar
-    // till (ett rum kan gränsa till flera, t.ex. ett hörnrum). Används för att
-    // placera entrédörren på RÄTT sida av det NAMNGIVNA entrérummet, oavsett var
-    // BSP-uppdelningen råkade lägga det (söder föredras om möjligt, som en gatufasad).
-    function hittaYtterVaggar(r, totalBredd, totalDjup) {
-        const EPS = 0.05;
-        const sidor = [];
-        if (Math.abs(r.y + r.djup - totalDjup) < EPS) sidor.push('syd');
-        if (Math.abs(r.x) < EPS) sidor.push('vast');
-        if (Math.abs(r.x + r.bredd - totalBredd) < EPS) sidor.push('ost');
-        if (Math.abs(r.y) < EPS) sidor.push('nord');
-        return sidor;
-    }
-
-    // Väljer vilka väggöppningar som blir dörrar: bygger ett spann-träd från
-    // entrérummet över rumsgränserna (garanterar att man kan gå till alla rum),
-    // och slänger in enstaka extra dörrar för lite realism i större hus.
-    function valjDorrar(rum, granser, entreIdx, rng) {
-        const grannar = rum.map(() => []);
-        granser.forEach((g, gi) => { grannar[g.i].push(gi); grannar[g.j].push(gi); });
-        const besokt = new Set([entreIdx]);
-        const dorrar = [];
-        const ko = [entreIdx];
-        while (ko.length) {
-            const cur = ko.shift();
-            grannar[cur].forEach(gi => {
-                const g = granser[gi];
-                const other = g.i === cur ? g.j : g.i;
-                if (!besokt.has(other)) { besokt.add(other); dorrar.push(g); ko.push(other); }
+    // boende = lista med invånare (NPC-objekt) som bor i huset, eller bara ett
+    // antal (används i tester). Sängarna planeras utifrån personerna (par får
+    // dubbelsäng, barn delar våningssäng) och fördelas sedan i
+    // renderPlanritningSVG, när rummens verkliga mått och dörrväggar är kända.
+    const BARNGRANS = 12; // upp till denna ålder delar barn säng
+    function planeraSangar(invanare, typ) {
+        const namnSet = new Set(invanare.map(n => n.name));
+        const partnerRe = /^(partner|gift|make|maka|sambo|fästman|fästmö)\b[^:]*?(?:\btill\b|\bmed\b|:)\s*(.+)$/i;
+        const partnerAv = {};
+        invanare.forEach(n => {
+            String(n.relations || "").split(/;|\n/).map(t => t.trim()).forEach(t => {
+                const m = t.match(partnerRe);
+                if (m && namnSet.has(m[2].trim()) && m[2].trim() !== n.name && !partnerAv[n.name]) partnerAv[n.name] = m[2].trim();
             });
-        }
-        granser.forEach(g => { if (!dorrar.includes(g) && rng() < 0.15) dorrar.push(g); });
-        return dorrar;
+        });
+        const anvanda = new Set();
+        const enheter = [];
+        invanare.forEach(n => {
+            const p = partnerAv[n.name];
+            if (p && !anvanda.has(n.name) && !anvanda.has(p)) {
+                anvanda.add(n.name); anvanda.add(p);
+                enheter.push({ typ: "Dubbelsäng", personer: 2 });
+            }
+        });
+        const rest = invanare.filter(n => !anvanda.has(n.name));
+        const arBarn = n => {
+            const a = parseInt(n.age);
+            return !isNaN(a) && (a <= BARNGRANS || (a < 16 && /barn till/i.test(n.relations || "")));
+        };
+        const barn = rest.filter(arBarn), vuxna = rest.filter(n => !arBarn(n));
+        const parUpp = (antal, bunk) => {   // bunk = alltid våningssäng i par
+            let kvar = antal;
+            while (kvar >= 2 && bunk) { enheter.push({ typ: "Våningssäng", personer: 2 }); kvar -= 2; }
+            while (kvar > 0) { enheter.push({ typ: "Säng", personer: 1 }); kvar--; }
+        };
+        parUpp(barn.length, true);                       // barn delar alltid våningssäng
+        parUpp(vuxna.length, typ === "Vakt");            // vakter bor i våningssängar
+        return enheter;
     }
 
-    function genereraPlanritning(byggnad) {
+    function genereraPlanritning(byggnad, boende) {
+        const invArr = Array.isArray(boende) ? boende : null;
+        boende = invArr ? invArr.length : (boende || 0);
+        const sangEnheter = invArr ? planeraSangar(invArr, byggnad.typ)
+                                   : Array.from({ length: boende }, () => ({ typ: "Säng", personer: 1 }));
         const rng = skapaSeedadRNG(byggnad.namn + "|" + byggnad.stad);
         const bredd = byggnad.bredd || 8, djup = byggnad.djup || 10;
-        const kategori = kategoriForTyp(byggnad.typ);
-        const konfig = hamtaRumskonfiguration(kategori, bredd, djup);
-        const rum = delaUppIRum(bredd, djup, konfig.rum, rng);
+        let rumsnamn = valjRumslista(byggnad.typ, bredd, djup, rng).slice();
 
-        // Grundmöblering + fyllnadsmöbler: annars ser ett stort rum tomt ut med bara
-        // 2-3 pjäser oavsett golvyta. En pjäs till läggs till per ~7 extra kvadratmeter
-        // utöver en baslinje på 12 kvm, upp till ett förnuftigt tak per rum. Bara
-        // sådant som rimligen finns i flera exemplar (skåp, hyllor, stolar, tunnor...)
-        // dupliceras - en fast installation som Spis/Disk/Arbetsbänk/Skrivbord finns
-        // bara en gång oavsett rumsstorlek.
-        const UNIK_MOBEL = ["Spis", "Disk", "Arbetsbänk", "Skrivbord", "Bardisk", "Trappa"];
-        rum.forEach(r => {
-            const bas = MOBLER_PER_RUM[r.namn] || [];
-            const yta = r.bredd * r.djup;
-            const extra = Math.max(0, Math.floor((yta - 12) / 7));
-            const fyllnadsPool = bas.filter(m => !UNIK_MOBEL.includes(m));
-            const pool = fyllnadsPool.length ? fyllnadsPool : bas;
-            const mobler = bas.slice();
-            for (let i = 0; i < extra && mobler.length < 12; i++) mobler.push(pool[i % pool.length]);
-            r.mobler = mobler;
-        });
-
-        // Sängantal i sovrum/sovkammare/gästrum/celler kopplas till byggnadens
-        // ungefärliga antal invånare (ca 2 personer per säng: par/syskon delar) -
-        // annars kunde en bostad med sju invånare ändå bara visa en enda säng.
-        const sovrum = rum.filter(r => SANG_TYP_PER_RUM[r.namn]);
-        if (sovrum.length) {
-            const antalInvanare = Math.round(byggnad.antal) || 2;
-            let sangarKvar = Math.max(sovrum.length, Math.ceil(Math.max(1, antalInvanare) / 2));
-            sovrum.forEach((r, i) => {
-                const sangTyp = SANG_TYP_PER_RUM[r.namn];
-                const dennaRummets = Math.max(1, Math.round(sangarKvar / (sovrum.length - i)));
-                sangarKvar -= dennaRummets;
-                const antalSangar = Math.min(dennaRummets, 5); // visuellt tak per rum
-                r.mobler = r.mobler.filter(m => m !== sangTyp);
-                for (let k = 0; k < antalSangar; k++) r.mobler.unshift(sangTyp);
-            });
+        // Bor någon här men huset saknar sovrum (butik, krog, verkstad...) får
+        // det ett - boende måste kunna sova någonstans. Max 4 rum i layouten.
+        const harSovrum = rumsnamn.some(n => ["Sovrum", "Sovkammare", "Bostad", "Allrum", "Kök/Allrum"].includes(n));
+        if (boende > 0 && !harSovrum) {
+            if (rumsnamn.length < 4) rumsnamn.push("Sovrum");
+            else rumsnamn[rumsnamn.length - 1] = "Sovrum";
         }
 
-        const granser = hittaGranser(rum);
-        // Entrérummet är nu ALLTID det rum kategorins mall pekar ut vid namn - inte
-        // ett rum som råkar ligga mot söder och matcha en gissad "publik"-lista.
-        let entreIdx = rum.findIndex(r => r.namn === konfig.entre);
-        if (entreIdx === -1) entreIdx = 0;
-        const dorrar = rum.length > 1 ? valjDorrar(rum, granser, entreIdx, rng) : [];
+        const rum = delaUppIRum(bredd, djup, rumsnamn, rng);
+        rum.forEach(r => { r.mobler = (MOBLER_PER_RUM[r.namn] || []).slice(); });
 
-        // Källare: en egen liten yta under jord, nås via en trappa (redan tillagd
-        // som möbel ovan i t.ex. Krogkök). Ritas separat under huvudplanen - den
-        // hänger inte ihop geometriskt med ovanjordsrummen på samma rutnät.
-        let kallare = null;
-        if (konfig.kallare) {
-            const kBredd = Math.max(3, Math.min(bredd * 0.7, 7));
-            const kDjup = Math.max(3, Math.min(djup * 0.45, 5));
-            kallare = { namn: "Källare", bredd: kBredd, djup: kDjup, mobler: (MOBLER_PER_RUM["Källare"] || []).slice() };
+        // Byggnadsspecifika möbler utifrån yrket, i husets arbetsrum
+        const yrkesTraff = YRKES_MOBLER.find(y => y.match.test(byggnad.yrke || ""));
+        if (yrkesTraff) {
+            const mal = rum.find(r => ARBETSRUM.includes(r.namn)) || rum[0];
+            if (mal) mal.mobler = yrkesTraff.mobler.concat(mal.mobler);
         }
-
-        return { bredd, djup, rum, dorrar, entreIdx, kallare };
+        return { bredd, djup, rum, boende, sangEnheter, sangarBoende: 0, sangTyper: {} };
     }
 
-    // Ritar ett enskilt möbel-rektangel med etikett (om det får plats).
-    function ritaMobel(x, y, w, h, namn) {
-        let svg;
-        if (namn === "Trappa") {
-            // Trappa ritas som steg (parallella linjer) i grått istället för en
-            // vanlig brun möbelrektangel, så den syns tydligt som en nedgång.
-            svg = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#8a8a8a" stroke="#3e2c1c" stroke-width="1.3" rx="1"/>`;
-            const vertikal = h >= w;
-            const antalSteg = 5;
-            for (let i = 1; i < antalSteg; i++) {
-                if (vertikal) {
-                    const ly = y + (h * i / antalSteg);
-                    svg += `<line x1="${x + 2}" y1="${ly}" x2="${x + w - 2}" y2="${ly}" stroke="#5a5a5a" stroke-width="1"/>`;
-                } else {
-                    const lx = x + (w * i / antalSteg);
-                    svg += `<line x1="${lx}" y1="${y + 2}" x2="${lx}" y2="${y + h - 2}" stroke="#5a5a5a" stroke-width="1"/>`;
-                }
+    // Funktionsbaserad möbelplacering: varje MÖBELTYP (inte varje rumstyp eller
+    // byggnadstyp) vet var den rimligen ska stå i förhållande till dörren. Det
+    // ger vettig möblering i vilket hus som helst utan handritade mallar -
+    // disken hamnar vid entrén, spisen i ett hörn, sängen långt från dörren osv.
+    // Allt som inte är taggat hamnar längs en ledig vägg (gammalt beteende).
+    const SANGTYPER = ["Säng", "Dubbelsäng", "Våningssäng"];
+    const MOBEL_PLACERING = {
+        "Disk": "vid-dorr", "Skrivbord": "vid-dorr",
+        "Spis": "horn", "Härd": "horn", "Ässja": "horn", "Arbetsbänk": "horn", "Kateder": "horn",
+        "Säng": "bort-fran-dorr", "Halmbädd": "bort-fran-dorr", "Nattduksbord": "bort-fran-dorr",
+        "Kista": "bort-fran-dorr",
+        "Bord": "mitten", "Bänkar": "mitten", "Bänk": "mitten",
+        // Yrkesspecifika
+        "Ugn": "horn", "Smältugn": "horn", "Altare": "bort-fran-dorr", "Predikstol": "bort-fran-dorr",
+        "Städ": "mitten", "Hackblock": "mitten", "Läsbord": "mitten", "Sybord": "mitten", "Hyvelbänk": "mitten",
+        "Smyckesdisk": "vid-dorr", "Sjukbädd": "bort-fran-dorr"
+    };
+
+    // Räknar ut vilken vägg ('top'/'right'/'bottom'/'left') som har dörren,
+    // utifrån var rummet ligger i förhållande till byggnadens mittpunkt
+    // (dörren pekar alltid in mot byggnadens mitt/korridor).
+    function hittaDorrVagg(rMidX, rMidY, cx, cy) {
+        if (Math.abs(rMidX - cx) > Math.abs(rMidY - cy)) {
+            return rMidX < cx ? "right" : "left";
+        }
+        return rMidY < cy ? "bottom" : "top";
+    }
+
+    // Placerar en möbel mot en given vägg, vid position t (0-1) längs väggen.
+    // t=0.5 är mitten av väggen; t nära 0 eller 1 är nära ett hörn.
+    function placeraPaVagg(x, y, w, h, vagg, t, ar_sang) {
+        const insatt = 7;
+        let mw, mh, mx, my;
+        if (ar_sang) {
+            // Sängar är lite mindre än annan möblering så fler ryms. Dubbelsängen är
+            // bredare; våningssängen har enkelsängens golvyta (därför är den platssnål).
+            const dubbel = ar_sang === "Dubbelsäng";
+            const kort = dubbel ? 20 : 14, lang = dubbel ? 32 : 30;
+            if (vagg === "top" || vagg === "bottom") { mw = Math.min(w * 0.3, lang); mh = kort; }
+            else { mw = kort; mh = Math.min(h * 0.3, lang); }
+            if (vagg === "top" || vagg === "bottom") {
+                mx = x + insatt + t * Math.max(w - mw - insatt * 2, 1);
+                my = vagg === "top" ? y + 26 : y + h - mh - insatt;
+            } else {
+                my = y + 24 + t * Math.max(h - mh - 24 - insatt, 1);
+                mx = vagg === "left" ? x + insatt : x + w - mw - insatt;
             }
-            return svg;
+            return { mx, my, mw, mh };
         }
-        svg = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#a9784f" stroke="#3e2c1c" stroke-width="1.3" rx="2"/>`;
-        if (Math.max(w, h) > 22) {
-            const midx = x + w/2, midy = y + h/2;
-            const vertikal = h > w * 1.3;
-            if (vertikal) svg += `<text x="${midx}" y="${midy + 3}" text-anchor="middle" font-size="7.5" fill="#fdf6e3" transform="rotate(-90 ${midx} ${midy})">${namn}</text>`;
-            else svg += `<text x="${midx}" y="${midy + 3}" text-anchor="middle" font-size="7.5" fill="#fdf6e3">${namn}</text>`;
+        if (vagg === "top" || vagg === "bottom") {
+            mw = Math.min(w * 0.3, 36); mh = 15;
+            const span = Math.max(w - mw - insatt * 2, 1);
+            mx = x + insatt + t * span;
+            my = vagg === "top" ? y + 26 : y + h - mh - insatt; // under rumsnamnet, inte bakom det
+        } else {
+            mw = 15; mh = Math.min(h * 0.3, 36);
+            my = y + 24 + t * Math.max(h - mh - 24 - insatt, 1);
+            mx = vagg === "left" ? x + insatt : x + w - mw - insatt;
         }
+        return { mx, my, mw, mh };
+    }
+
+    function ritaMobelRekt(info, namn) {
+        const { mx, my, mw, mh } = info;
+        if (!(mw > 4 && mh > 4)) return "";
+        // Textstorleken anpassas så långa namn ryms i rutan
+        const etikett = namn === "Våningssäng" ? "Vån.säng" : namn;
+        const tillgangligt = (mw >= mh ? mw : mh) - 4;
+        const fs = Math.max(4.5, Math.min(7.5, tillgangligt / (etikett.length * 0.52))).toFixed(1);
+        const fyll = namn === "Våningssäng" ? "#8a5a38" : (namn === "Dubbelsäng" ? "#b88458" : "#a9784f");
+        let svg = `<rect x="${mx.toFixed(1)}" y="${my.toFixed(1)}" width="${mw.toFixed(1)}" height="${mh.toFixed(1)}" fill="${fyll}" stroke="#3e2c1c" stroke-width="1.5" rx="2"/>`;
+        svg += mw >= mh
+            ? `<text x="${(mx+mw/2).toFixed(1)}" y="${(my+mh/2+3).toFixed(1)}" text-anchor="middle" font-size="${fs}" fill="#fdf6e3">${etikett}</text>`
+            : `<text x="${(mx+mw/2).toFixed(1)}" y="${(my+mh/2+3).toFixed(1)}" text-anchor="middle" font-size="${fs}" fill="#fdf6e3" transform="rotate(-90 ${(mx+mw/2).toFixed(1)} ${(my+mh/2).toFixed(1)})">${etikett}</text>`;
         return svg;
     }
 
-    // Möblerar rummet runt ALLA fyra väggar (roterar syd/väst/nord/öst för varje
-    // pjäs) istället för att bunta ihop allt i en enda rad mot en vägg - ett
-    // förråd med tre hyllor sprids alltså ut i rummet, inte radas på ett ställe.
-    // Bord+Stolar får dessutom en liten grupp mitt i rummet, som ett riktigt
-    // sittbord, om rummet är stort nog för det.
-    function ritaMobler(r, x, y, w, h, SKALA) {
-        let svg = '';
-        const items = (r.mobler || []).slice();
-        const margin = 8, labelPlats = 24; // labelPlats: utrymme att undvika rumsnamnet högst upp
-        const ytaKvm = (w / SKALA) * (h / SKALA);
-        // Alla redan placerade möbler i DETTA rum - varje ny pjäs kontrolleras mot
-        // listan innan den ritas, så två pjäser aldrig kan hamna ovanpå varandra
-        // oavsett hur smalt eller kort rummet råkar vara.
+    // Placerar möbler runt rummet utifrån vad varje möbel ÄR, inte bara i
+    // en rad längst ner: disk nära entrén, spis i hörnet, säng längst bort
+    // från dörren, bord fritt i mitten, resten utspritt på lediga väggar.
+    // En möbel som inte får plats utan att krocka med en redan placerad
+    // möbel hoppas hellre över än ritas ovanpå en annan - en ren, läsbar
+    // planritning med lite färre möbler är bättre än en rörig med krockar.
+    function rektarKrockar(a, b, marginal) {
+        return !(a.mx + a.mw <= b.mx + marginal || b.mx + b.mw <= a.mx + marginal ||
+                 a.my + a.mh <= b.my + marginal || b.my + b.mh <= a.my + marginal);
+    }
+    function krockarMedNagon(info, placerade) {
+        return placerade.some(p => rektarKrockar(info, p, -2)); // kräver 2px luft mellan möbler
+    }
+
+    function plotMobler(x, y, w, h, mobler, rng, dorrVagg) {
+        let svg = "";
+        const motsatt = { top: "bottom", bottom: "top", left: "right", right: "left" };
+        const perpendikular = { top: ["left", "right"], bottom: ["left", "right"], left: ["top", "bottom"], right: ["top", "bottom"] };
+        const ovrigaVaggar = ["top", "right", "bottom", "left"].filter(v => v !== dorrVagg);
+        const farVagg = motsatt[dorrVagg];
+        const sidoVaggar = perpendikular[dorrVagg];
         const placerade = [];
-        function krockar(a) {
-            return placerade.some(b => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
-        }
-        function ritaOchSpara(px, py, pw, ph, namn) {
-            const rekt = { x: px, y: py, w: pw, h: ph };
-            if (krockar(rekt)) return false;
-            placerade.push(rekt);
-            svg += ritaMobel(px, py, pw, ph, namn);
-            return true;
-        }
+        const sangarPlacerade = { "Säng": 0, "Dubbelsäng": 0, "Våningssäng": 0 };
+        // Sängar placeras FÖRST så att de aldrig trängs ut av annan möblering
+        mobler = mobler.filter(m => SANGTYPER.includes(m)).concat(mobler.filter(m => !SANGTYPER.includes(m)));
 
-        // Bord + Stolar mitt i rummet, som ett litet sittbord - bara om det finns plats
-        const bordIdx = items.indexOf("Bord"), stolIdx = items.indexOf("Stolar");
-        if (bordIdx > -1 && stolIdx > -1 && ytaKvm > 10 && w > 70 && h > 70) {
-            const bs = FURNITURE_STORLEK["Bord"];
-            const bw = Math.min(bs[0] * SKALA, w * 0.3), bh = Math.min(bs[1] * SKALA, h * 0.22);
-            const bx = x + w/2 - bw/2, by = y + h/2 - bh/2;
-            if (ritaOchSpara(bx, by, bw, bh, "Bord")) {
-                const ss = FURNITURE_STORLEK["Stolar"];
-                const sw = Math.min(ss[0] * SKALA, 15), sh = Math.min(ss[1] * SKALA, 11);
-                ritaOchSpara(bx - sw - 5, by + bh/2 - sh/2, sw, sh, "");
-                ritaOchSpara(bx + bw + 5, by + bh/2 - sh/2, sw, sh, "");
-                items.splice(items.indexOf("Bord"), 1);
-                items.splice(items.indexOf("Stolar"), 1);
-            }
-        }
+        let vaggI = 0, hornI = 0, bortI = 0, dorrI = 0, mittenI = 0;
 
-        // Resten av möblerna: en pjäs i taget, roterande mellan de fyra väggarna,
-        // var och en med sin egen "kö" så flera pjäser på samma vägg radar upp
-        // sig efter varandra. Om kandidatplatsen ändå skulle krocka med något
-        // redan ritat (t.ex. i ett väldigt grunt eller smalt rum) provas nästa
-        // vägg istället - annars hoppas pjäsen helt enkelt över.
-        const CORNER_BUFFER = 30;
-        const kö = {
-            syd: x + margin, nord: x + margin,
-            vast: y + labelPlats + CORNER_BUFFER, ost: y + labelPlats + CORNER_BUFFER
-        };
-        const ORDNING = ["syd", "vast", "nord", "ost"];
-        let vaggIdx = 0, försök = 0;
-        items.forEach(namn => {
-            const storlek = FURNITURE_STORLEK[namn] || [0.8, 0.5];
-            let placerad = false;
-            försök = 0;
-            while (!placerad && försök < 4) {
-                const vagg = ORDNING[vaggIdx % 4];
-                vaggIdx++; försök++;
-                if (vagg === "syd" || vagg === "nord") {
-                    const mw = Math.min(storlek[0] * SKALA, w * 0.38);
-                    const mh = Math.min(storlek[1] * SKALA, h * 0.2, 24);
-                    if (kö[vagg] + mw > x + w - margin) continue;
-                    const my = vagg === "syd" ? y + h - mh - margin : y + labelPlats;
-                    if (!ritaOchSpara(kö[vagg], my, mw, mh, namn)) continue;
-                    kö[vagg] += mw + 6;
-                    placerad = true;
-                } else {
-                    const mh = Math.min(storlek[0] * SKALA, h * 0.38);
-                    const mw = Math.min(storlek[1] * SKALA, w * 0.2, 24);
-                    if (kö[vagg] + mh > y + h - margin - CORNER_BUFFER) continue;
-                    const mx = vagg === "vast" ? x + margin : x + w - mw - margin;
-                    if (!ritaOchSpara(mx, kö[vagg], mw, mh, namn)) continue;
-                    kö[vagg] += mh + 6;
-                    placerad = true;
+        mobler.forEach(m => {
+            const typ = SANGTYPER.includes(m) ? "sang" : (MOBEL_PLACERING[m] || "vagg");
+            let info = null;
+
+            if (typ === "sang") {
+                // Prova bortre väggen, sedan sidoväggarna, på flera lägen längs väggen
+                const tLagen = [0.5, 0.15, 0.85, 0.3, 0.7, 0.0, 1.0];
+                const vaggar = [farVagg].concat(sidoVaggar);
+                for (const vg of vaggar) {
+                    for (const t of tLagen) {
+                        const kandidat = placeraPaVagg(x, y, w, h, vg, t, m);
+                        if (!krockarMedNagon(kandidat, placerade) &&
+                            kandidat.mx > x + 3 && kandidat.my > y + 3 && kandidat.mx + kandidat.mw < x + w - 3 && kandidat.my + kandidat.mh < y + h - 3) {
+                            info = kandidat; break;
+                        }
+                    }
+                    if (info) break;
                 }
+                if (info) sangarPlacerade[m]++;
+            } else if (typ === "mitten") {
+                // Fristående mitt i rummet, med liten offset om flera sådana möbler finns
+                const bw = Math.min(w * 0.26, 34), bh = Math.min(h * 0.18, 20);
+                for (let forsok = 0; forsok < 4 && !info; forsok++) {
+                    const offsetX = (mittenI % 2 === 0 ? -1 : 1) * Math.ceil((mittenI + forsok) / 2) * (bw * 0.6 + 6);
+                    const kandidat = { mx: x + w / 2 - bw / 2 + (forsok === 0 ? 0 : offsetX), my: y + h / 2 - bh / 2, mw: bw, mh: bh };
+                    if (kandidat.mx > x + 6 && kandidat.mx + bw < x + w - 6 && !krockarMedNagon(kandidat, placerade)) info = kandidat;
+                }
+                mittenI++;
+            } else if (typ === "vid-dorr") {
+                const vagg = sidoVaggar[dorrI % sidoVaggar.length];
+                const bas = 0.15 + Math.floor(dorrI / sidoVaggar.length) * 0.2;
+                for (let forsok = 0; forsok < 4 && !info; forsok++) {
+                    const kandidat = placeraPaVagg(x, y, w, h, vagg, Math.min(0.9, bas + forsok * 0.22));
+                    if (!krockarMedNagon(kandidat, placerade)) info = kandidat;
+                }
+                dorrI++;
+            } else if (typ === "horn") {
+                const bas = hornI % 2 === 0 ? 0.12 : 0.88;
+                for (let forsok = 0; forsok < 3 && !info; forsok++) {
+                    const t = hornI % 2 === 0 ? Math.min(0.45, bas + forsok * 0.18) : Math.max(0.55, bas - forsok * 0.18);
+                    const kandidat = placeraPaVagg(x, y, w, h, farVagg, t);
+                    if (!krockarMedNagon(kandidat, placerade)) info = kandidat;
+                }
+                hornI++;
+            } else if (typ === "bort-fran-dorr") {
+                const alternativ = bortI === 0 ? [0.5, 0.3, 0.7] : (bortI % 2 === 1 ? [0.28, 0.08, 0.48] : [0.72, 0.92, 0.52]);
+                for (let forsok = 0; forsok < alternativ.length && !info; forsok++) {
+                    const kandidat = placeraPaVagg(x, y, w, h, farVagg, alternativ[forsok]);
+                    if (!krockarMedNagon(kandidat, placerade)) info = kandidat;
+                }
+                bortI++;
+            } else {
+                for (let forsok = 0; forsok < 3 && !info; forsok++) {
+                    const vagg = ovrigaVaggar[(vaggI + forsok) % ovrigaVaggar.length];
+                    const kandidat = placeraPaVagg(x, y, w, h, vagg, 0.32 + rng() * 0.36);
+                    if (!krockarMedNagon(kandidat, placerade)) info = kandidat;
+                }
+                vaggI++;
+            }
+
+            if (info && info.mx > x + 3 && info.my > y + 3 && info.mx + info.mw < x + w - 3 && info.my + info.mh < y + h - 3) {
+                placerade.push(info);
+                svg += ritaMobelRekt(info, m);
             }
         });
-        return svg;
+        return { svg, sangarPlacerade };
     }
 
-    // Ritar upp en genererad planritning som SVG: rumsgolv, väggar, dörrar som
-    // faktiskt sitter mellan angränsande rum, fönster på yttervägg, och en tydlig
-    // gatuentré, plus möbler längs väggarna i varje rum.
+    // Fördelar sängenheter (säng / dubbelsäng / våningssäng) på rum: sovrum först,
+    // sedan reservrum (allrum/kök) upp till 60% av kapaciteten, sist valfritt rum
+    // med plats. Får inte alla plats slås enkelsängar ihop två och två till
+    // våningssängar tills det går ihop eller inga enkelsängar finns kvar.
+    // Gästrum får egna gästsängar efter rummets storlek (en dubbelsäng om det
+    // blir tre eller fler - gäster är inte alltid par med registrerad relation).
+    function provaFordelning(layout, enheter) {
+        const kap = r => sangKapacitet(r._w, r._h, r._dorr);
+        const tilldelat = new Map();
+        const kvar = enheter.slice().sort((x, y) => y.personer - x.personer);
+        const anvant = r => (tilldelat.get(r) || []).length;
+        const ge = (r, tak) => {
+            const n = Math.min(kvar.length, Math.max(0, tak - anvant(r)));
+            if (n > 0) tilldelat.set(r, (tilldelat.get(r) || []).concat(kvar.splice(0, n)));
+        };
+        SOVRUM_PRIO.filter(n => n === "Sovrum" || n === "Sovkammare" || n === "Bostad")
+            .forEach(n => layout.rum.filter(r => r.namn === n).forEach(r => ge(r, kap(r))));
+        SOVRUM_RESERV.forEach(n => layout.rum.filter(r => r.namn === n).forEach(r => ge(r, Math.floor(kap(r) * 0.6))));
+        layout.rum.filter(r => !["Butik", "Förråd", "Cell", "Skattkammare", "Gästrum"].includes(r.namn))
+            .sort((a, b) => kap(b) - kap(a)).forEach(r => ge(r, kap(r)));
+        return { tilldelat, kvar };
+    }
+
+    function fordelaSangar(layout) {
+        const kap = r => sangKapacitet(r._w, r._h, r._dorr);
+
+        layout.rum.filter(r => r.namn === "Gästrum").forEach(r => {
+            const n = Math.min(kap(r), Math.max(2, Math.round((r.bredd * r.djup) / 7)));
+            for (let i = 0; i < n; i++) r.mobler.push(i === 0 && n >= 3 ? "Dubbelsäng" : "Säng");
+        });
+        // Ingen bor här = inga sängar (förutom gästsängar ovan, och fängelsets halmbäddar)
+        if (!layout.sangEnheter || layout.sangEnheter.length === 0) return;
+
+        let enheter = layout.sangEnheter.map(e => Object.assign({}, e));
+        let res = provaFordelning(layout, enheter);
+        while (res.kvar.length > 0) {
+            const singlar = enheter.filter(e => e.typ === "Säng");
+            if (singlar.length < 2) break;
+            // slå ihop två enkelsängar till en våningssäng (tar mindre plats)
+            enheter.splice(enheter.indexOf(singlar[0]), 1);
+            enheter.splice(enheter.indexOf(singlar[1]), 1);
+            enheter.push({ typ: "Våningssäng", personer: 2 });
+            res = provaFordelning(layout, enheter);
+        }
+        res.tilldelat.forEach((lista, r) => lista.forEach(e => r.mobler.push(e.typ)));
+    }
+
     function renderPlanritningSVG(byggnad, layout) {
-        const SKALA = 20; // pixlar per meter
+        const SKALA = 18; // pixlar per meter
         const bredd = layout.bredd * SKALA, djup = layout.djup * SKALA;
-        const marginal = 34;
-        const DORR_BREDD = 18;
-        // Källaren ritas som en egen liten panel UNDER huvudplanen, med ett
-        // mellanrum och en egen rubrik - den delar inte koordinatsystem med
-        // ovanjordsrummen, den är trots allt ett helt annat plan i huset.
-        const kallareGap = layout.kallare ? 34 : 0;
-        const kallareH = layout.kallare ? layout.kallare.djup * SKALA + 26 : 0;
-        const svgBredd = bredd + marginal * 2, svgDjup = djup + marginal * 2 + kallareGap + kallareH;
+        const marginal = 30;
+        const svgBredd = bredd + marginal * 2, svgDjup = djup + marginal * 2;
+        const rng = skapaSeedadRNG(byggnad.namn + "|" + byggnad.stad + "|mobler");
+        const INNERVAGG = 5, YTTERVAGG = 7;
 
-        let svg = `<svg viewBox="0 0 ${svgBredd} ${svgDjup}" xmlns="http://www.w3.org/2000/svg" style="background:#f4ecd8; width:100%; height:auto;">`;
-        svg += `<defs><pattern id="golv" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#fdf6e3"/><path d="M0 18 L18 0" stroke="#e8dcc0" stroke-width="1"/></pattern></defs>`;
+        let svg = `<svg viewBox="0 0 ${svgBredd} ${svgDjup}" xmlns="http://www.w3.org/2000/svg" style="background:#efe4c8; width:100%; height:auto;">`;
 
-        // Golv (separat pass, INNAN rutnätet, så rutnätet hamnar ovanpå golvet
-        // men fortfarande under möbler/etiketter som ritas i nästa pass)
+        // Förberäkna rummens mått och dörrväggar, för att kunna fördela sängar
+        const cx0 = bredd/2 + marginal, cy0 = djup/2 + marginal;
         layout.rum.forEach(r => {
-            const x = marginal + r.x * SKALA, y = marginal + r.y * SKALA;
-            const w = r.bredd * SKALA, h = r.djup * SKALA;
-            svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#golv)"/>`;
+            r._x = marginal + r.x * SKALA; r._y = marginal + r.y * SKALA;
+            r._w = r.bredd * SKALA; r._h = r.djup * SKALA;
+            r._dorr = hittaDorrVagg(r._x + r._w/2, r._y + r._h/2, cx0, cy0);
+            if (!r._grundMobler) r._grundMobler = r.mobler.filter(m => !SANGTYPER.includes(m));
+            r.mobler = r._grundMobler.slice();
         });
-
-        // Meterrutnät över hela huset - gör det lätt att bedöma skalan på rum och
-        // möbler. Tunna linjer var meter, en tydligare linje var 5:e meter.
-        for (let gx = 0; gx <= layout.bredd + 0.01; gx += 1) {
-            const px = marginal + gx * SKALA;
-            const stor = Math.round(gx) % 5 === 0;
-            svg += `<line x1="${px}" y1="${marginal}" x2="${px}" y2="${marginal + djup}" stroke="${stor ? '#b08968' : '#c9b48f'}" stroke-width="${stor ? 1 : 0.6}" opacity="${stor ? 0.55 : 0.35}"/>`;
-        }
-        for (let gy = 0; gy <= layout.djup + 0.01; gy += 1) {
-            const py = marginal + gy * SKALA;
-            const stor = Math.round(gy) % 5 === 0;
-            svg += `<line x1="${marginal}" y1="${py}" x2="${marginal + bredd}" y2="${py}" stroke="${stor ? '#b08968' : '#c9b48f'}" stroke-width="${stor ? 1 : 0.6}" opacity="${stor ? 0.55 : 0.35}"/>`;
-        }
-        svg += `<text x="${marginal}" y="${marginal - 10}" font-size="9" fill="#8a6d4a">Rutnät: 1 ruta = 1 m</text>`;
-
-        // Rumsetiketter och möbler (ovanpå golv + rutnät)
+        fordelaSangar(layout);
         layout.rum.forEach(r => {
-            const x = marginal + r.x * SKALA, y = marginal + r.y * SKALA;
-            const w = r.bredd * SKALA, h = r.djup * SKALA;
-            svg += `<text x="${x + w/2}" y="${y + 18}" text-anchor="middle" font-size="13" font-weight="bold" fill="#3e2c1c">${r.namn}</text>`;
-            svg += ritaMobler(r, x, y, w, h, SKALA);
+            if (!r.mobler.some(m => SANGTYPER.includes(m))) r.mobler = r.mobler.filter(m => m !== "Nattduksbord");
         });
+        layout.sangarBoende = 0;
+        layout.sangTyper = { "Säng": 0, "Dubbelsäng": 0, "Våningssäng": 0 };
 
-        // Innerväggar (varje rums kontur)
-        layout.rum.forEach(r => {
-            const x = marginal + r.x * SKALA, y = marginal + r.y * SKALA;
-            const w = r.bredd * SKALA, h = r.djup * SKALA;
-            svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#3e2c1c" stroke-width="2.5"/>`;
-        });
-
-        // Ytterväggen, tjock - ritas HÄR (inte sist), så att fönster och entrédörr
-        // nedan faktiskt syns som öppningar istället för att målas över av den.
-        svg += `<rect x="${marginal}" y="${marginal}" width="${bredd}" height="${djup}" fill="none" stroke="#221708" stroke-width="5"/>`;
-
-        // Dörröppningar mellan angränsande rum - exakt på den delade väggen
-        (layout.dorrar || []).forEach(d => {
-            const mittPos = (d.start + d.slut) / 2;
-            if (d.axel === 'v') {
-                const px = marginal + d.pos * SKALA, py = marginal + mittPos * SKALA;
-                svg += `<rect x="${px - 1.5}" y="${py - DORR_BREDD/2}" width="3" height="${DORR_BREDD}" fill="#fdf6e3"/>`;
-            } else {
-                const px = marginal + mittPos * SKALA, py = marginal + d.pos * SKALA;
-                svg += `<rect x="${px - DORR_BREDD/2}" y="${py - 1.5}" width="${DORR_BREDD}" height="3" fill="#fdf6e3"/>`;
-            }
-        });
-
-        // Fönster på ytterväggar, utom i förråd/celler och på entrédörrens egen
-        // sida av entrérummet. Kollar nu alla fyra väggar (inte bara norr/väster)
-        // så ett rum som råkar hamna öster- eller söderut också kan få fönster.
-        const entreSidor = layout.rum[layout.entreIdx] ? hittaYtterVaggar(layout.rum[layout.entreIdx], layout.bredd, layout.djup) : [];
         layout.rum.forEach((r, i) => {
-            if (INGA_FONSTER.includes(r.namn)) return;
-            const x = marginal + r.x * SKALA, y = marginal + r.y * SKALA;
-            const w = r.bredd * SKALA, h = r.djup * SKALA;
-            const FBREDD = 14;
-            const sidor = hittaYtterVaggar(r, layout.bredd, layout.djup);
-            const ärEntrerum = i === layout.entreIdx;
-            sidor.forEach(sida => {
-                if (ärEntrerum && entreSidor.length === 1 && sida === entreSidor[0]) return; // hoppa bara den vägg entrén faktiskt sitter på
-                if (sida === 'nord' && w > 40) svg += `<rect x="${x + w/2 - FBREDD/2}" y="${y - 2.5}" width="${FBREDD}" height="5" fill="#7ec8e3"/>`;
-                else if (sida === 'syd' && w > 40) svg += `<rect x="${x + w/2 - FBREDD/2}" y="${y + h - 2.5}" width="${FBREDD}" height="5" fill="#7ec8e3"/>`;
-                else if (sida === 'vast' && h > 40) svg += `<rect x="${x - 2.5}" y="${y + h/2 - FBREDD/2}" width="5" height="${FBREDD}" fill="#7ec8e3"/>`;
-                else if (sida === 'ost' && h > 40) svg += `<rect x="${x + w - 2.5}" y="${y + h/2 - FBREDD/2}" width="5" height="${FBREDD}" fill="#7ec8e3"/>`;
-            });
+            const x = r._x, y = r._y, w = r._w, h = r._h;
+            svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${rumFarg(r.namn, i)}" stroke="#3e2c1c" stroke-width="${INNERVAGG}"/>`;
+
+            // Dörröppning: ett hack i väggen mot byggnadens mitt
+            const cx = bredd/2 + marginal, cy = djup/2 + marginal;
+            const rMidX = x + w/2, rMidY = y + h/2;
+            const dorrBredd = 18;
+            const dorrVagg = hittaDorrVagg(rMidX, rMidY, cx, cy);
+            if (dorrVagg === "left" || dorrVagg === "right") {
+                const dorrX = dorrVagg === "right" ? x + w : x;
+                svg += `<rect x="${dorrX - INNERVAGG/2 - 1}" y="${rMidY - dorrBredd/2}" width="${INNERVAGG + 2}" height="${dorrBredd}" fill="${rumFarg(r.namn, i)}"/>`;
+            } else {
+                const dorrY = dorrVagg === "bottom" ? y + h : y;
+                svg += `<rect x="${rMidX - dorrBredd/2}" y="${dorrY - INNERVAGG/2 - 1}" width="${dorrBredd}" height="${INNERVAGG + 2}" fill="${rumFarg(r.namn, i)}"/>`;
+            }
+
+            // Möbler, funktionsbaserat utifrån dörrens vägg: disk vid entrén,
+            // spis i hörnet, säng långt bort, bord i mitten, resten på lediga väggar
+            const resultat = plotMobler(x, y, w, h, r.mobler, rng, dorrVagg);
+            svg += resultat.svg;
+            if (r.namn !== "Gästrum") {
+                Object.keys(resultat.sangarPlacerade).forEach(t => {
+                    layout.sangTyper[t] += resultat.sangarPlacerade[t];
+                    layout.sangarBoende += resultat.sangarPlacerade[t] * (t === "Säng" ? 1 : 2);
+                });
+            }
+
+            // Rumsnamn ovanpå allt, med en liten ljus bakgrundsplatta för läsbarhet
+            const textBredd = Math.min(w - 10, r.namn.length * 7.5 + 10);
+            svg += `<rect x="${x + w/2 - textBredd/2}" y="${y + 6}" width="${textBredd}" height="16" fill="${rumFarg(r.namn, i)}" opacity="0.85" rx="3"/>`;
+            svg += `<text x="${x + w/2}" y="${y + 18}" text-anchor="middle" font-size="13" font-weight="bold" fill="#3e2c1c">${r.namn}</text>`;
         });
 
-        // Gatuentré: dörr i ytterväggen på det NAMNGIVNA entrérummet, på vilken av
-        // dess väggar som faktiskt är en yttervägg (söder föredras, som en gatufasad,
-        // men huset må ha lagt entrérummet mot en annan sida).
-        const entreRum = layout.rum[layout.entreIdx];
-        if (entreRum && entreSidor.length) {
-            const PRIORITET = ['syd', 'vast', 'ost', 'nord'];
-            const entreSida = PRIORITET.find(s => entreSidor.includes(s)) || entreSidor[0];
-            const ex = marginal + entreRum.x * SKALA, ey = marginal + entreRum.y * SKALA;
-            const ew = entreRum.bredd * SKALA, eh = entreRum.djup * SKALA;
-            if (entreSida === 'syd') {
-                const cx = ex + ew/2, cy = marginal + djup;
-                svg += `<rect x="${cx - 11}" y="${cy - 2.5}" width="22" height="5" fill="#f4ecd8"/>`;
-                svg += `<text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="9" fill="#8a6d4a">Entré</text>`;
-            } else if (entreSida === 'nord') {
-                const cx = ex + ew/2, cy = marginal;
-                svg += `<rect x="${cx - 11}" y="${cy - 2.5}" width="22" height="5" fill="#f4ecd8"/>`;
-                svg += `<text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="9" fill="#8a6d4a">Entré</text>`;
-            } else if (entreSida === 'vast') {
-                const cx = marginal, cy = ey + eh/2;
-                svg += `<rect x="${cx - 2.5}" y="${cy - 11}" width="5" height="22" fill="#f4ecd8"/>`;
-                svg += `<text x="${cx - 6}" y="${cy + 3}" text-anchor="end" font-size="9" fill="#8a6d4a">Entré</text>`;
-            } else {
-                const cx = marginal + bredd, cy = ey + eh/2;
-                svg += `<rect x="${cx - 2.5}" y="${cy - 11}" width="5" height="22" fill="#f4ecd8"/>`;
-                svg += `<text x="${cx + 6}" y="${cy + 3}" text-anchor="start" font-size="9" fill="#8a6d4a">Entré</text>`;
-            }
-        }
-
-        // Källarpanel under huvudplanen - streckad kontur (markerar "annat plan"),
-        // egen etikett och sin egen lilla möblering.
-        if (layout.kallare) {
-            const ky = marginal + djup + kallareGap;
-            const kw = layout.kallare.bredd * SKALA, kh = layout.kallare.djup * SKALA;
-            const kx = marginal + (bredd - kw) / 2;
-            svg += `<text x="${marginal}" y="${ky - 8}" font-size="9" fill="#8a6d4a" font-style="italic">— Källarplan (nås via trappan) —</text>`;
-            svg += `<rect x="${kx}" y="${ky}" width="${kw}" height="${kh}" fill="#e7ded0"/>`;
-            svg += `<text x="${kx + kw/2}" y="${ky + 18}" text-anchor="middle" font-size="12" font-weight="bold" fill="#3e2c1c">${layout.kallare.namn}</text>`;
-            svg += ritaMobler({ mobler: layout.kallare.mobler, bredd: layout.kallare.bredd, djup: layout.kallare.djup }, kx, ky, kw, kh, SKALA);
-            svg += `<rect x="${kx}" y="${ky}" width="${kw}" height="${kh}" fill="none" stroke="#3e2c1c" stroke-width="2.5" stroke-dasharray="5,3"/>`;
-        }
-
+        // Yttre entré: ett hack längst ner på byggnadens ytterkontur
+        svg += `<rect x="${marginal + bredd/2 - 11}" y="${marginal + djup - YTTERVAGG/2 - 1}" width="22" height="${YTTERVAGG + 2}" fill="#efe4c8"/>`;
+        svg += `<rect x="${marginal}" y="${marginal}" width="${bredd}" height="${djup}" fill="none" stroke="#221708" stroke-width="${YTTERVAGG}"/>`;
         svg += `</svg>`;
         return svg;
+    }
+
+    // Bygger planritningen och slår, om inte alla boende fick plats, ihop två
+    // enkelsängar i taget till våningssäng och försöker igen (kapacitetsberäkningen
+    // är en uppskattning, så det verkliga utfallet avgör).
+    function skapaPlanritning(b, invanare) {
+        const layout = genereraPlanritning(b, invanare);
+        let svg = renderPlanritningSVG(b, layout);
+        while (layout.boende - layout.sangarBoende > 0) {
+            const singlar = layout.sangEnheter.filter(e => e.typ === "Säng");
+            if (singlar.length < 2) break;
+            layout.sangEnheter.splice(layout.sangEnheter.indexOf(singlar[0]), 1);
+            layout.sangEnheter.splice(layout.sangEnheter.indexOf(singlar[1]), 1);
+            layout.sangEnheter.push({ typ: "Våningssäng", personer: 2 });
+            svg = renderPlanritningSVG(b, layout);
+        }
+        return { layout, svg };
     }
 
     function openPlanritning(byggnadNamn) {
         const b = contentBank.buildings.find(bb => bb.stad === currentCityName && bb.namn === byggnadNamn);
         if (!b) return;
-        const layout = genereraPlanritning(b);
+        // Antal invånare som bor här (hemmet = NPC:ns "building"-fält). Är stadens
+        // invånare inte hämtade än vet vi inte - då visas inga boendesängar och en not.
+        const npcKlara = npcsLoadedForCity === currentCityName;
+        const invanare = npcKlara ? savedNPCs.filter(n => n.place === currentCityName && n.building === b.namn) : [];
+        const boende = invanare.length;
+        const { layout, svg: svgHtml } = skapaPlanritning(b, invanare);
+        const notStil = 'color:#c9c2a8; font-size:13px; margin-bottom:8px;';
+        let sammanfattning = "";
+        if (!npcKlara) {
+            sammanfattning = `<div style="${notStil}">Invånarna laddas fortfarande - stäng och öppna igen om en stund för att se sängar.</div>`;
+        } else if (boende > 0) {
+            const saknas = boende - layout.sangarBoende;
+            const t = layout.sangTyper;
+            const delar = [];
+            if (t["Säng"]) delar.push(`${t["Säng"]} säng${t["Säng"] > 1 ? "ar" : ""}`);
+            if (t["Dubbelsäng"]) delar.push(`${t["Dubbelsäng"]} dubbelsäng${t["Dubbelsäng"] > 1 ? "ar" : ""}`);
+            if (t["Våningssäng"]) delar.push(`${t["Våningssäng"]} våningssäng${t["Våningssäng"] > 1 ? "ar" : ""}`);
+            sammanfattning = `<div style="${notStil}">Boende: ${boende} · Sovplatser: ${layout.sangarBoende}${delar.length ? " (" + delar.join(", ") + ")" : ""}` +
+                (saknas > 0 ? ` · <span style="color:#e6b800;">${saknas} får sova på golvet/halmbädd (huset är för litet för fler sängar)</span>` : "") + `</div>`;
+        } else {
+            sammanfattning = `<div style="${notStil}">Ingen bor här.</div>`;
+        }
         document.getElementById('planritning-titel').innerText = `${b.namn} (${b.typ})`;
-        document.getElementById('planritning-innehall').innerHTML = renderPlanritningSVG(b, layout);
+        document.getElementById('planritning-innehall').innerHTML = sammanfattning + svgHtml;
         document.getElementById('planritning-modal').style.display = 'flex';
     }
 
@@ -2044,6 +2064,7 @@
                 building: row[19]||"", relations: row[20]||"", dmNotes: row[21]||"", playerNotes: row[22]||"",
                 workplace: row[23]||""
             }));
+            npcsLoadedForCity = cityName;
         } catch (e) {
             console.error("Kunde inte ladda invånare för " + cityName, e);
             savedNPCs = [];
@@ -2392,31 +2413,11 @@
         const existingBuildings = contentBank.buildings.filter(b => b.stad === cityName);
         const newBuildings = [];
 
-        // NYTT: ungefärliga byggnadsmått per kategori [minBredd,maxBredd,minDjup,maxDjup] i
-        // meter - används både för att rita en trovärdig fotavtryck på stadskartan OCH för
-        // att räkna ut hur många som rimligen får plats att bo/arbeta där.
-        const STORLEK_PER_KATEGORI = {
-            "Bostad": [5, 9, 6, 10], "Taverna": [7, 11, 8, 12], "Värdshus": [8, 13, 9, 14],
-            "Handel": [5, 9, 6, 10], "Hantverk": [6, 10, 7, 11], "Religiös": [8, 14, 10, 18],
-            "Vakt": [6, 10, 7, 11], "Stadshus": [9, 14, 10, 16], "Borg": [14, 22, 16, 26],
-            "Skola": [9, 14, 10, 16], "Nöje": [7, 12, 8, 14], "Sjukvård": [6, 10, 7, 11],
-            "Övrigt": [5, 9, 6, 10]
-        };
-        function slumpaByggnadsstorlek(kategori) {
-            const r = STORLEK_PER_KATEGORI[kategori] || STORLEK_PER_KATEGORI["Övrigt"];
-            const bredd = r[0] + Math.random() * (r[1] - r[0]);
-            const djup = r[2] + Math.random() * (r[3] - r[2]);
-            return [Math.round(bredd * 10) / 10, Math.round(djup * 10) / 10];
-        }
-
         function makeBuilding(typ, yrke) {
             const raceForName = pickHouseholdRace();
             const surname = pickSurname(raceForName) || "Okänd";
             const namn = typ === "Hem" ? `${surname}s Hem` : `${surname}s ${typ}`;
-            const [bredd, djup] = slumpaByggnadsstorlek(kategoriForTyp(typ));
-            const kapacitet = Math.max(1, Math.round((bredd * djup) / 10));
-            const basAntal = typ === "Hem" ? (1 + Math.floor(Math.random() * 4)) : (1 + Math.floor(Math.random() * 3));
-            return { stad: cityName, namn, typ, yrke: yrke || "", antal: Math.min(basAntal, kapacitet), bredd, djup };
+            return { stad: cityName, namn, typ, yrke: yrke || "", antal: typ === "Hem" ? (1 + Math.floor(Math.random() * 4)) : (1 + Math.floor(Math.random() * 3)) };
         }
 
         let remaining = extraCount;
@@ -2438,8 +2439,7 @@
         // Körs bara om staden inte redan har en - så upprepad generering inte skapar fler palats.
         const harRedanPalats = existingBuildings.some(b => b.typ === "Borg") || newBuildings.some(b => b.typ === "Borg");
         if (!harRedanPalats) {
-            const [borgBredd, borgDjup] = slumpaByggnadsstorlek("Borg");
-            newBuildings.push({ stad: cityName, namn: `${cityName}s Borg`, typ: "Borg", yrke: "Ledare", antal: 1, bredd: borgBredd, djup: borgDjup });
+            newBuildings.push({ stad: cityName, namn: `${cityName}s Borg`, typ: "Borg", yrke: "Ledare", antal: 1 });
         }
 
         if (remaining > 0) {
@@ -2472,15 +2472,7 @@
 
         allBuildingsForCity.forEach(b => {
             const raceForHousehold = pickHouseholdRace();
-            // NYTT: om byggnaden har en känd fysisk storlek, sätter den ett tak för hur
-            // många som rimligen kan bo/verka där (~10 m² per person som grov tumregel för
-            // en enkel fantasy-bostad). Utan det kunde en liten stuga få 19 invånare bara
-            // för att kalkylarkets "antal"-kolumn råkade sättas högt.
-            let count = Math.max(1, b.antal || 1);
-            if (b.bredd > 0 && b.djup > 0) {
-                const kapacitet = Math.max(1, Math.round((b.bredd * b.djup) / 10));
-                count = Math.min(count, kapacitet);
-            }
+            const count = Math.max(1, b.antal || 1);
             const householdMembers = []; // index i newNPCs för denna byggnads invånare
 
             for (let i = 0; i < count; i++) {
