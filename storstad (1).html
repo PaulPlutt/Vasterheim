@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Västerheim – Stadskarta</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#2b2a27;color:#eee}
+header{padding:10px 14px;background:#1c1b19;font-weight:600}
+main{display:flex;flex-wrap:wrap;gap:12px;padding:12px}
+#kartw{flex:3 1 560px;min-width:0;position:relative;background:#e4e8b4;border-radius:8px;overflow:hidden;touch-action:none;cursor:grab}
+#kartw svg{width:100%;height:auto;display:block}
+#sida{flex:1 1 300px;max-width:440px}
+.box{background:#3a3833;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:14px;line-height:1.5}
+.box h3{margin:0 0 6px;font-size:16px}
+button{padding:9px 14px;border:0;border-radius:8px;background:#b5472f;color:#fff;font-size:15px;cursor:pointer;margin:4px 6px 0 0}button.sec{background:#55524a}
+textarea{width:100%;height:220px;background:#26241f;color:#eee;border:1px solid #666;border-radius:6px;font:12px/1.4 monospace;padding:6px}
+.bh{cursor:pointer}.bh:hover{stroke:#c0392b;stroke-width:2.5px;vector-effect:non-scaling-stroke}.bh.sel{stroke:#c0392b;stroke-width:3px;vector-effect:non-scaling-stroke}.dist{cursor:pointer}.dist:hover{stroke:#fff;stroke-width:6}.dist.sel{stroke:#c0392b;stroke-width:7}
+.lbl{pointer-events:none;font-family:system-ui,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#fffbe8;stroke-width:9px;stroke-linejoin:round;fill:#2b2415;font-weight:700}
+#zb{position:absolute;right:8px;top:8px;display:flex;gap:4px}#zb button{width:32px;height:32px;font-size:18px;padding:0;margin:0;color:#2b2415;background:#fffbe8;border:1px solid #8a7a50;border-radius:6px}
+#modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;padding:2vh 2vw}
+#modal .in{position:relative;width:100%;height:100%;background:#2b2a27;border-radius:10px;overflow:hidden}
+#modal iframe{width:100%;height:100%;border:0}
+#modal .x{position:absolute;left:10px;top:10px;z-index:2;background:#b5472f;margin:0}
+.sw{display:inline-block;width:12px;height:12px;margin-right:6px;border:1px solid #333;vertical-align:-1px}
+small{color:#a9a396}
+.detalj .dist{fill:#d6c699!important}
+.detalj .ovr1 polyline{stroke-width:11px!important}.detalj .ovr2 polyline{stroke-width:8px!important}
+</style></head><body>
+<header>Västerheim – Stadskarta (fristående test)</header>
+<main>
+<div id="kartw"></div>
+<div id="sida">
+<div class="box" id="info"></div><div id="status" style="min-height:20px;font-size:13px;color:#e0c070;margin:0 4px 6px"></div>
+<div class="box" id="valt"><h3>Klicka på en stadsdel</h3><small>Då visas fakta och en knapp som öppnar kvarteren.</small></div>
+<details class="box"><summary><b>Stadens uppgifter</b> (kan ändras)</summary>
+<textarea id="spec" spellcheck="false"></textarea>
+<button id="uppd">Uppdatera kartan</button><br><small>Klockan: 12 = norr, 3 = öster, 6 = söder, 9 = väster. Tomt fält ändras direkt i texten.</small></details>
+</div></main>
+<div id="modal"><div class="in"><button class="x sec" id="stang">Stäng ✕</button><iframe id="fr"></iframe></div></div>
+<script src="stadsgen.js"></script>
+<script>
+const TYPER={
+ palats:{namn:"Kejsarpalatset",farg:"#d9b8e6",txt:"Makten sitter här: kejsarens palats, skattekontor och förvaltning. Stora torg och breda gator."},
+ katedral:{namn:"Katedralkvarteret",farg:"#f0c987",txt:"Tempel, kloster och prästbostäder. Här går en stor del av skatten."},
+ adel:{namn:"Adelskvarteren",farg:"#b8d4e8",txt:"Stora hus med trädgårdar och parker. Få bor här, men de bor stort."},
+ akademi:{namn:"Akademikvarteret",farg:"#a9d8c4",txt:"Universitet, bibliotek och instrumentmakare. Härifrån kommer uppfinningarna."},
+ marknad:{namn:"Marknadsstaden",farg:"#f3d36b",txt:"Handel, banker och gillen. Tätast bland butikerna."},
+ borgare:{namn:"Borgarkvarteren",farg:"#e8b59a",txt:"Vanliga bostäder blandat med butiker och verkstäder."},
+ hantverk:{namn:"Hantverksstaden",farg:"#c4b8a8",txt:"Garverier, bryggerier och smedjor vid floden."},
+ hamn:{namn:"Hamnen",farg:"#9cc3d6",txt:"Kajer, lager, tullhus och fiske. Farleden går hit."},
+ garnison:{namn:"Garnisonen",farg:"#c97c7c",txt:"Kaserner, exercisplats och vapensmeder. Skyddar landvägarna."},
+ kakstad:{namn:"Skuggstaden",farg:"#a89684",txt:"Tätt, fattigt och oordnat. Här känns skatten som tyngst."}};
+const SAST={namn:"Sastron",havKl:3,flodKl:10.5,landvagar:[10,8],farledKl:1,
+ stadsdelar:[
+  {id:"palats",namn:"Kejsarpalatset",typ:"palats",inv:4000,plats:"mitt"},
+  {id:"katedral",namn:"Katedralkvarteret",typ:"katedral",inv:9500,plats:"kl10"},
+  {id:"adel",namn:"Adelskvarteren",typ:"adel",inv:4500,plats:"kl12"},
+  {id:"garnison",namn:"Garnisonen",typ:"garnison",inv:10000,plats:"kl8"},
+  {id:"akademi",namn:"Akademikvarteret",typ:"akademi",inv:8000,plats:"kl2"},
+  {id:"marknad",namn:"Marknadsstaden",typ:"marknad",inv:10000,plats:"kl4"},
+  {id:"borgare",namn:"Borgarkvarteren",typ:"borgare",inv:10000,plats:"kl6"},
+  {id:"hamn",namn:"Hamnen",typ:"hamn",inv:11000,plats:"ytterkl3"},
+  {id:"hantverk",namn:"Hantverksstaden",typ:"hantverk",inv:10000,plats:"ytterkl11"},
+  {id:"kakstad",namn:"Skuggstaden",typ:"kakstad",inv:24000,plats:"ytterkl5"}]};
+function clipHalf(poly,m,n){const out=[],f=p=>dot([p[0]-m[0],p[1]-m[1]],n);for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],fa=f(a),fb=f(b);if(fa<=0)out.push(a);if((fa<0&&fb>0)||(fa>0&&fb<0)){const t=fa/(fa-fb);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}}return out;}
+function slotPos(pl,S){if(pl==="mitt")return[0,0];const k=+pl.replace(/\D/g,"");const t=k/12*2*Math.PI,r=pl.indexOf("ytter")===0?S*Math.sqrt(3):S;return[Math.sin(t)*r,-Math.cos(t)*r];}
+function treeC(x,y,r,rr){const c=["#6f9a55","#5f8c4c","#7aa85b","#78a35a"][Math.floor(rr()*4)];return `<circle cx="${(x+r*.2).toFixed(0)}" cy="${(y+r*.28).toFixed(0)}" r="${r.toFixed(0)}" fill="#2c3626" opacity=".25"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(0)}" fill="${c}" stroke="#46703a" stroke-width="2"/><circle cx="${(x-r*.25).toFixed(0)}" cy="${(y-r*.28).toFixed(0)}" r="${(r*.5).toFixed(0)}" fill="#97bf6e" opacity=".6"/>`;}
+
+let CITY=null,SEL=-1,LAY=null;
+function bygg(city){
+  const S=850,CIRC=500,phi=(city.havKl-3)*30*Math.PI/180,cs=Math.cos(phi),sn=Math.sin(phi);
+  const rot=p=>[p[0]*cs-p[1]*sn,p[0]*sn+p[1]*cs];
+  const D=city.stadsdelar.map(d=>Object.assign({},d,{c:rot(slotPos(d.plats,S))}));
+  // voronoi-celler, rundade ytterkant
+  const circ=[];for(let k=0;k<40;k++){const t=k/40*2*Math.PI;circ.push([Math.cos(t)*CIRC,Math.sin(t)*CIRC]);}
+  for(const d of D){let poly=circ.map(p=>[p[0]+d.c[0],p[1]+d.c[1]]);
+    for(const e of D){if(e===d)continue;const m=[(d.c[0]+e.c[0])/2,(d.c[1]+e.c[1])/2],n=[e.c[0]-d.c[0],e.c[1]-d.c[1]];poly=clipHalf(poly,m,n);if(poly.length<3)break;}
+    d.poly=poly;d.mid=[poly.reduce((a,p)=>a+p[0],0)/poly.length,poly.reduce((a,p)=>a+p[1],0)/poly.length];}
+  const dW=dirOf(city.havKl),pW=[-dW[1],dW[0]],dR=dirOf(city.flodKl),pR=[-dR[1],dR[0]];
+  const shore=t=>1950+70*Math.sin(t/260)+40*Math.sin(t/97+1);
+  const rOff=t=>2030+95*Math.sin(t/520)+45*Math.sin(t/190+1)+18*Math.sin(t/83),rHW=t=>(70+0.03*(t+4500))/2;
+  const inSea=p=>dot(p,dW)>shore(dot(p,pW));
+  {const fx=p=>26*Math.sin(p[1]/230+1.1)+11*Math.sin(p[1]/83+p[0]/150)+6*Math.sin(p[0]/47+p[1]/61),fy=p=>26*Math.sin(p[0]/260+2.0)+11*Math.sin(p[0]/91-p[1]/120)+6*Math.sin(p[1]/53-p[0]/71);
+   for(const d of D){const dense=[];for(let i=0;i<d.poly.length;i++){const a=d.poly[i],b=d.poly[(i+1)%d.poly.length],l=len(a,b),m=Math.max(1,Math.ceil(l/40));for(let k=0;k<m;k++)dense.push([a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m]);}
+    d.poly=dense.map(p=>[p[0]+fx(p),p[1]+fy(p)]);d.mid=[d.poly.reduce((a,p)=>a+p[0],0)/d.poly.length,d.poly.reduce((a,p)=>a+p[1],0)/d.poly.length];}}
+  for(const d of D){if(d.typ!=="hantverk")continue;const dense=[];for(let i=0;i<d.poly.length;i++){const a=d.poly[i],b=d.poly[(i+1)%d.poly.length],l=len(a,b),m=Math.max(1,Math.ceil(l/40));for(let k=0;k<m;k++)dense.push([a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m]);}
+    d.poly=dense.map(p=>{const t=dot(p,pR),o=dot(p,dR),tgt=rOff(t)-rHW(t)-4,o2=dot([p[0]-d.c[0],p[1]-d.c[1]],dR),w=Math.min(1,Math.max(0,(o2-150)/150)),o3=Math.min(tgt,o+(tgt-o)*w);return[p[0]+dR[0]*(o3-o),p[1]+dR[1]*(o3-o)];});
+    d.mid=[d.poly.reduce((a,p)=>a+p[0],0)/d.poly.length,d.poly.reduce((a,p)=>a+p[1],0)/d.poly.length];}
+  for(const d of D){if(d.typ!=="hamn")continue;const dense=[];for(let i=0;i<d.poly.length;i++){const a=d.poly[i],b=d.poly[(i+1)%d.poly.length],l=len(a,b),m=Math.max(1,Math.ceil(l/40));for(let k=0;k<m;k++)dense.push([a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m]);}
+    d.poly=dense.map(p=>{const o2=dot([p[0]-d.c[0],p[1]-d.c[1]],dW);if(o2<150)return p;const t=dot(p,pW),w=Math.min(1,(o2-150)/150),tgt=shore(t)-30,o=dot(p,dW);return[p[0]+dW[0]*(tgt-o)*w,p[1]+dW[1]*(tgt-o)*w];});
+    d.mid=[d.poly.reduce((a,p)=>a+p[0],0)/d.poly.length,d.poly.reduce((a,p)=>a+p[1],0)/d.poly.length];}
+  const inRiv=p=>{const t=dot(p,pR);return Math.abs(dot(p,dR)-rOff(t))<rHW(t);};
+  return{city,D,dW,pW,dR,pR,shore,rOff,rHW,inSea,inRiv,S,phi};
+}
+function ritaSvg(L){
+  const {city,D,dW,pW,dR,pR,shore,rOff,rHW,inSea,inRiv}=L;const rr=mkRng(city.namn+"|skog");
+  const P2=a=>a.map(p=>p[0].toFixed(0)+","+p[1].toFixed(0)).join(" ");
+  const VB=[-3200,-3000,6400,5600];
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB.join(" ")}"><rect x="-4000" y="-4000" width="8000" height="8000" fill="#e4e8b4"/><g id="vy">`;
+  const near=p=>D.some(d=>len(p,d.c)<560);
+  // skog
+  let tA="",tB="";const rb2=mkRng(city.namn+"|skogB");for(let k=0,n=0;k<1600&&n<520;k++){const p=[VB[0]+rr()*VB[2],VB[1]+rr()*VB[3]];if(inSea(p)||inRiv(p)||near(p))continue;{const r0=14+rr()*16;tA+=treeC(p[0],p[1],r0,rr);tB+=treeC(p[0],p[1],r0*0.2,rb2);}n++;}
+  s+=`<g class="ovt">${tA}</g><g class="ovtd" style="display:none">${tB}</g>`;
+  // vatten
+  const band=[];for(let t=-4200;t<=4200;t+=60){const o=shore(t);band.push([dW[0]*o+pW[0]*t,dW[1]*o+pW[1]*t]);}
+  band.push([dW[0]*9000+pW[0]*4200,dW[1]*9000+pW[1]*4200],[dW[0]*9000-pW[0]*4200,dW[1]*9000-pW[1]*4200]);
+  const riv=[],rivL=[],rivR=[];for(let t=-5200;t<=5200;t+=60){const o=rOff(t),h=rHW(t);riv.push([dR[0]*o+pR[0]*t,dR[1]*o+pR[1]*t]);rivL.push([dR[0]*(o-h)+pR[0]*t,dR[1]*(o-h)+pR[1]*t]);rivR.push([dR[0]*(o+h)+pR[0]*t,dR[1]*(o+h)+pR[1]*t]);}
+  const rivPoly=()=>`<polygon points="${P2(rivL.concat(rivR.slice().reverse()))}" fill="#779e8e" stroke="#4f6b60" stroke-width="8" stroke-linejoin="round"/>`;
+  // stadsdelsmönster
+  s+=`<defs>`+Object.entries(TYPER).map(([k,v])=>`<pattern id="p_${k}" width="70" height="70" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><rect width="70" height="70" fill="${v.farg}"/><path d="M0 0H70M0 35H70M0 0V70M35 0V70" stroke="#00000022" stroke-width="3"/></pattern>`).join("")+`</defs>`;
+  s+=rivPoly();
+  s+=`<polygon points="${P2(band)}" fill="#779e8e" stroke="#4f6b60" stroke-width="8"/>`;
+  // farled
+  const hamn=D.find(d=>d.typ==="hamn")||D[0],tH=dot(hamn.c,pW),hp=[dW[0]*(shore(tH)+60)+pW[0]*tH,dW[1]*(shore(tH)+60)+pW[1]*tH];
+  const ld=dirOf(city.farledKl),t0=Math.max(-4000,Math.min(4000,dot([ld[0]*4300,ld[1]*4300],pW))),w0=[dW[0]*(shore(t0)+520)+pW[0]*t0,dW[1]*(shore(t0)+520)+pW[1]*t0];
+  const tm=tH+(t0-tH)*0.45,w1=[dW[0]*(shore(tm)+230)+pW[0]*tm,dW[1]*(shore(tm)+230)+pW[1]*tm];
+  s+=`<path d="M${w0[0].toFixed(0)} ${w0[1].toFixed(0)}Q${w1[0].toFixed(0)} ${w1[1].toFixed(0)} ${hp[0].toFixed(0)} ${hp[1].toFixed(0)}" fill="none" stroke="#33546a" stroke-width="9" stroke-dasharray="34 22" stroke-linecap="round"/>`;
+  s+=`<text class="lbl" x="${(w1[0]+dW[0]*110).toFixed(0)}" y="${(w1[1]+dW[1]*110).toFixed(0)}" font-size="56">Farled</text><text class="lbl" x="${(dW[0]*2600+pW[0]*-300).toFixed(0)}" y="${(dW[1]*2600+pW[1]*-300).toFixed(0)}" font-size="80" style="fill:#2c4a40">Havet</text>`;
+  // stadsdelar
+  D.forEach((d,i)=>{s+=`<polygon class="dist" data-i="${i}" points="${P2(d.poly)}" fill="url(#p_${d.typ})" stroke="#5c5a48" stroke-width="3" stroke-linejoin="round"/>`;});
+  // huvudgator
+  const pal=D.find(d=>d.typ==="palats")||D[0],ring=D.filter(d=>d!==pal&&len(d.c,pal.c)<S1(L)*1.1),yttre=D.filter(d=>d!==pal&&!ring.includes(d));
+  const edges=[];ring.forEach(d=>edges.push([pal.c,d.c]));
+  for(const d of yttre){const ns=ring.slice().sort((a,b)=>len(a.c,d.c)-len(b.c,d.c)).slice(0,2);ns.forEach(n=>{if(len(n.c,d.c)<S1(L)*1.2)edges.push([n.c,d.c]);});}
+  const road=(a,w,c)=>`<polyline points="${P2(a)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+  let rd="",rdf="";for(const e of edges){rd+=road(e,34,"#7a6a42");rdf+=road(e,26,"#e2d3a6");}
+  // landsvägar
+  const lr=[],bridges=[];
+  for(const h of city.landvagar){const d=dirOf(h),farp=[d[0]*3600,d[1]*3600];let best=null,bs=-1e9;
+    for(const q of D){const t=dot(q.c,d),perp=Math.abs(q.c[0]*d[1]-q.c[1]*d[0]);if(perp<480&&t>bs){bs=t;best=q;}}
+    const to=best||pal;const pts=[farp,[d[0]*2100,d[1]*2100],to.c];lr.push({h,pts,to});
+    rd+=road(pts,34,"#7a6a42");rdf+=road(pts,26,"#e2d3a6");
+    // bro: första punkten där vägen korsar floden
+    let prev=null;for(let t=0;t<=1;t+=0.004){const p=[farp[0]+(to.c[0]-farp[0])*t,farp[1]+(to.c[1]-farp[1])*t];if(inRiv(p)){const tt=dot(p,pR),o=rOff(tt),c=[dR[0]*o+pR[0]*tt,dR[1]*o+pR[1]*tt];{const dl=Math.hypot(to.c[0]-farp[0],to.c[1]-farp[1]),cs=Math.abs(((to.c[0]-farp[0])*dR[0]+(to.c[1]-farp[1])*dR[1])/dl);bridges.push({c,d:[to.c[0]-farp[0],to.c[1]-farp[1]],hw:rHW(tt)/Math.max(0.45,cs)});}break;}}}
+  s+=`<g class="ovr1">${rd}</g><g class="ovr2">${rdf}</g>`;
+  const rb=mkRng(city.namn+"|bojar");
+  const bojd=(p0,p1,amp)=>{const Ls=len(p0,p1),n=Math.max(4,Math.round(Ls/30)),nx=-(p1[1]-p0[1])/Ls,ny=(p1[0]-p0[0])/Ls,f1=rb()*6.28,f2=rb()*6.28,a1=(rb()*0.5+0.6)*amp*Ls,a2=(rb()*0.5+0.3)*amp*Ls,k1=1+Math.floor(rb()*2),pts=[];
+    for(let q=0;q<=n;q++){const t=q/n,env=Math.sin(Math.PI*t),o=env*(a1*Math.sin(t*Math.PI*k1+f1)+a2*Math.sin(t*Math.PI*3.3+f2));pts.push([p0[0]+(p1[0]-p0[0])*t+nx*o,p0[1]+(p1[1]-p0[1])*t+ny*o]);}return pts;};
+  L.vag=edges.map(e=>({pts:bojd(e[0],e[1],0.045),w:7,h:1})).concat(lr.map(r=>({pts:r.pts,w:7,h:1})));
+  {const ra=mkRng(city.namn+"|avenyer");const done=new Set();
+   D.forEach((a,i)=>D.forEach((b,j)=>{if(j<=i||len(a.c,b.c)>S1(L)*1.2||edges.some(e=>(e[0]===a.c&&e[1]===b.c)||(e[0]===b.c&&e[1]===a.c)))return;const k=i+"-"+j;if(done.has(k))return;done.add(k);
+    const p0=a.c,p1=b.c,bp=bojd(p0,p1,0.06);let run=[];
+    const fl=()=>{if(run.length>2)L.vag.push({pts:run,w:5.5});run=[];};
+    for(const p of bp){if(inSea(p)||inRiv(p))fl();else run.push(p);}fl();}));}
+
+  let brs="";
+  for(const b of bridges){const l=Math.hypot(b.d[0],b.d[1]),ux=b.d[0]/l,uy=b.d[1]/l,nx=-uy,ny=ux,q=[[-b.hw-40,-24],[b.hw+40,-24],[b.hw+40,24],[-b.hw-40,24]].map(([a,c])=>[b.c[0]+ux*a+nx*c,b.c[1]+uy*a+ny*c]);
+    {const X=`<polygon points="${P2(q)}" fill="#b8905a" stroke="#4a3a22" stroke-width="5" pointer-events="none"/>`;s+=X;brs+=X;}}
+  s+=`<g id="det"></g>`;
+  s+=`<g id="rivTop" pointer-events="none">${rivPoly()}${brs}</g>`;
+  const mkMur=k=>{let s="";
+  // (inre murar borttagna)
+  // yttre mur
+  const allv=[];D.forEach(d=>d.poly.forEach(p=>allv.push(p)));const hull=hullOf(allv);
+  const per=[];let Ltot=0;for(let i=0;i<hull.length;i++){const a=hull[i],b=hull[(i+1)%hull.length],l=len(a,b),n=Math.ceil(l/25);for(let k=0;k<n;k++)per.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);Ltot+=l;}
+  const wA=[];
+  {const cx=per.reduce((a,p)=>a+p[0],0)/per.length,cy=per.reduce((a,p)=>a+p[1],0)/per.length,n0=per.length,np=per.map((p,i)=>{const a=per[(i+n0-1)%n0],b=per[(i+1)%n0],tx=b[0]-a[0],ty=b[1]-a[1],tl=Math.hypot(tx,ty)||1;let nx=ty/tl,ny=-tx/tl;if(nx*(p[0]-cx)+ny*(p[1]-cy)<0){nx=-nx;ny=-ny;}const sa=i*25,w=Math.max(0,30+26*Math.sin(sa/260+.4)+17*Math.sin(sa/105+1.7)+10*Math.sin(sa/53+.9)+6*Math.sin(sa/29)),tj=11*Math.sin(sa/71+2.2);wA[i]=w;return[p[0]+nx*w+tx/tl*tj,p[1]+ny*w+ty/tl*tj];});np.forEach((p,i)=>{per[i]=p;});}
+  for(const p of per){const t=dot(p,pR),o=dot(p,dR),b=rOff(t)-rHW(t)-8;if(dot(p,dR)>1000&&o>b-170&&o<b+90){p[0]+=dR[0]*(b-o);p[1]+=dR[1]*(b-o);}}
+  const ok0=p=>!inSea(p)&&!inRiv(p)&&!(Math.abs(dot(p,pW)-tH)<700&&shore(dot(p,pW))-dot(p,dW)<520);
+  const GT=[];for(const r of lr){let gi=-1,best=1e9;per.forEach((p,i)=>{if(!ok0(p))return;const d=Math.abs((p[0]-r.pts[0][0])*(r.to.c[1]-r.pts[0][1])-(p[1]-r.pts[0][1])*(r.to.c[0]-r.pts[0][0]))/len(r.pts[0],r.to.c),far=len(p,r.pts[0]);if(d<best&&far<len(r.pts[0],r.to.c)){best=d;gi=i;}});
+    if(gi>=0){const a=per[(gi+per.length-3)%per.length],b=per[(gi+3)%per.length],tl=len(a,b)||1;GT.push({g:per[gi],t:[(b[0]-a[0])/tl,(b[1]-a[1])/tl]});}}
+  const ok=p=>ok0(p)&&!GT.some(q=>len(q.g,p)<31*k);let runs=[],cur=[];for(let i=0;i<=per.length;i++){const p=per[i%per.length];if(ok(p))cur.push(p);else{if(cur.length>1)runs.push(cur);cur=[];}}if(cur.length>1)runs.push(cur);
+  const ln=(a,w,c)=>`<polyline points="${P2(a)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`;
+  s+=runs.map(r=>ln(r,22*k,"#4a4d54")).join("")+runs.map(r=>ln(r,13*k,"#8d9098")).join("");
+  const tw=(p,r)=>`<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="${(r*k).toFixed(1)}" fill="#8d9098" stroke="#2f3238" stroke-width="${(5*k).toFixed(1)}" pointer-events="none"/>`;
+  {let last=-99;const n1=per.length;for(let i=0;i<n1;i++){const w=wA[i];let mx=true;for(let d=-5;d<=5&&mx;d++){if(d&&wA[(i+d+n1)%n1]>w)mx=false;}if(mx&&i-last>=7&&ok(per[i])){s+=tw(per[i],30);last=i;}}}
+  // portar där landsvägarna möter muren
+  for(const q of GT){s+=tw([q.g[0]+q.t[0]*31*k,q.g[1]+q.t[1]*31*k],26)+tw([q.g[0]-q.t[0]*31*k,q.g[1]-q.t[1]*31*k],26);}
+  // hamnen: sjömur med en öppning, vågbrytare, kaj och få rejäla pirar
+  {const Wd=700,gap=210,W=(t,o)=>[dW[0]*o+pW[0]*t,dW[1]*o+pW[1]*t],mur=[],kaj=[];
+   const a1=[],a2=[];for(let t=tH-Wd;t<=tH-gap;t+=25)a1.push(W(t,shore(t)-8));for(let t=tH+gap;t<=tH+Wd;t+=25)a2.push(W(t,shore(t)-8));
+   {const ends=[];runs.forEach(r=>{ends.push(r[0],r[r.length-1]);});for(const e of [a1[0],a2[a2.length-1]]){let bp=null,bd=1e9;for(const q of ends){const d=len(e,q);if(d<bd){bd=d;bp=q;}}if(bp&&bd<700){const cn=[e,bp];s+=ln(cn,22*k,"#4a4d54")+ln(cn,13*k,"#8d9098");}}}
+   s+=ln(a1,22*k,"#4a4d54")+ln(a1,13*k,"#8d9098")+ln(a2,22*k,"#4a4d54")+ln(a2,13*k,"#8d9098");
+   for(let t=tH-gap-30;t<=tH+gap+30;t+=25)kaj.push(W(t,shore(t)-4));
+   s+=ln(kaj,26*k,"#4a4d54")+ln(kaj,18*k,"#cfc6b0");
+   for(const sd of [-1,1]){const te=tH+sd*gap,m=[W(te,shore(te)-6),W(te+sd*6,shore(te)+170),W(te-sd*40,shore(te)+330)];
+     s+=ln(m,34*k,"#4a4d54")+ln(m,22*k,"#9a9da4")+tw(m[2],42)+tw(W(te,shore(te)-6),30);}
+   for(const kk of [-140,-45,45,140]){const t=tH+kk,a0=W(t,shore(t)-10),b0=W(t,shore(t)+190);{const sp=W(t,shore(t)+2),qa=W(t,shore(t)-12),dk=Math.max(k,.5),dash=`${(2.6*dk).toFixed(2)} ${(0.9*dk).toFixed(2)}`,sw=(pts,w,c,extra)=>`<polyline points="${P2(pts)}" fill="none" stroke="${c}" stroke-width="${w.toFixed(1)}" stroke-linejoin="round" ${extra||'stroke-linecap="butt"'} pointer-events="none"/>`;
+     {const m=k/0.36,pwv=pW,dwv=dW,at=(a,b)=>[sp[0]+dwv[0]*a+pwv[0]*b,sp[1]+dwv[1]*a+pwv[1]*b],bc=["#8a6a3e","#6f7f8c","#a5553a","#b59a62"];let bi=0;
+      for(const sd of [-1,1])for(const [dist,len2] of [[26,34],[62,26],[100,32]]){const e0=at(dist,0),e1=at(dist,sd*len2),wj=4.2*m;
+        s+=sw([e0,e1],wj+2*m,"#5a4528")+sw([e0,e1],wj,"#a98558")+sw([e0,e1],wj,"#caa974",`stroke-dasharray="${(0.9*Math.max(m,.5)).toFixed(2)} ${(0.4*Math.max(m,.5)).toFixed(2)}"`);
+        for(const f of [0.3,0.68]){const side=(f*len2)*sd;for(const so of [-1,1]){const cx=at(dist+so*(wj/2+2.4*m),side),c=bc[(bi++)%4],bt=[[-5.5,0],[-3.2,-1.9],[3.6,-1.9],[6,0],[3.6,1.9],[-3.2,1.9]].map(([x,y])=>[cx[0]+(pwv[0]*x*sd+dwv[0]*y)*m*.8,cx[1]+(pwv[1]*x*sd+dwv[1]*y)*m*.8]);
+          s+=`<polygon points="${P2(bt)}" fill="${c}" stroke="#4a3a22" stroke-width="${(0.5*m).toFixed(2)}" pointer-events="none"/>`;}}}}
+     s+=sw([qa,sp],38*k,"#f3e9c9")+sw([sp,b0],46*k,"#5a4528")+sw([sp,b0],40*k,"#a98558")+sw([sp,b0],40*k,"#caa974",`stroke-dasharray="${dash}"`);}
+     for(const sd of [-1,1]){for(let f=0.7;f<0.95;f+=0.2){const pc=[a0[0]+(b0[0]-a0[0])*f+pW[0]*sd*30*Math.max(k,.45),a0[1]+(b0[1]-a0[1])*f+pW[1]*sd*30*Math.max(k,.45)],bt=[[-24,0],[-14,-7],[16,-7],[26,0],[16,7],[-14,7]].map(([x,y])=>[pc[0]+(dW[0]*x+pW[0]*y)*k,pc[1]+(dW[1]*x+pW[1]*y)*k]);s+=`<polygon points="${P2(bt)}" fill="#8a6a3e" stroke="#4a3a22" stroke-width="${2*k}" pointer-events="none"/>`;}}}}
+  {const hv=D.find(d=>d.typ==="hantverk");if(hv){const m=k/0.36,tR=dot(hv.c,pR),bank=t=>[dR[0]*(rOff(t)-rHW(t))+pR[0]*t,dR[1]*(rOff(t)-rHW(t))+pR[1]*t],dk=Math.max(m,.5),bc=["#8a6a3e","#6f7f8c","#a5553a","#b59a62"];let bi=0;
+    const sw=(pts,w,c,extra)=>`<polyline points="${P2(pts)}" fill="none" stroke="${c}" stroke-width="${w.toFixed(1)}" stroke-linejoin="round" ${extra||'stroke-linecap="butt"'} pointer-events="none"/>`;
+    for(const dt of [-200,-60,100,240]){const t=tR+dt,b0=bank(t),e=[b0[0]+dR[0]*38,b0[1]+dR[1]*38],inl=[b0[0]-dR[0]*12,b0[1]-dR[1]*12],jw=4.4*m;
+      s+=sw([inl,b0],jw+1*m,"#f3e9c9")+sw([b0,e],jw+1.6*m,"#5a4528")+sw([b0,e],jw,"#a98558")+sw([b0,e],jw,"#caa974",`stroke-dasharray="${(1.6*dk).toFixed(2)} ${(0.6*dk).toFixed(2)}"`);
+      for(const sd of [-1,1])for(const f of [0.3,0.62,0.92]){const cx=[b0[0]+dR[0]*38*f+pR[0]*sd*(jw/2+1.8*m),b0[1]+dR[1]*38*f+pR[1]*sd*(jw/2+1.8*m)],c2=bc[(bi++)%4],bt=[[-5.5,0],[-3.2,-1.9],[3.6,-1.9],[6,0],[3.6,1.9],[-3.2,1.9]].map(([x,y])=>[cx[0]+(dR[0]*x+pR[0]*y)*m*.8,cx[1]+(dR[1]*x+pR[1]*y)*m*.8]);
+        s+=`<polygon points="${P2(bt)}" fill="${c2}" stroke="#4a3a22" stroke-width="${(0.5*m).toFixed(2)}" pointer-events="none"/>`;}}}}
+  return s;};
+  s+=`<g id="ovA">`+mkMur(1)+`</g><g id="ovB" style="display:none">`+mkMur(0.36)+`</g>`;
+  // etiketter
+  s+=`<g id="lbls">`;
+  D.forEach(d=>{s+=`<text class="lbl" x="${d.mid[0].toFixed(0)}" y="${(d.mid[1]-6).toFixed(0)}" font-size="64">${d.namn}</text><text class="lbl" x="${d.mid[0].toFixed(0)}" y="${(d.mid[1]+58).toFixed(0)}" font-size="46" style="font-weight:600">${d.inv.toLocaleString("sv-SE")} inv.</text>`;});
+  s+=`</g>`;
+  s+=`<text class="lbl" x="${(dR[0]*(rOff(-1500)+rHW(-1500)+90)+pR[0]*-1500).toFixed(0)}" y="${(dR[1]*(rOff(-1500)+rHW(-1500)+90)+pR[1]*-1500).toFixed(0)}" font-size="56">Flod</text>`;
+  s+=`<g pointer-events="none"><rect x="-2650" y="2150" width="1000" height="14" fill="#2b2415"/><text class="lbl" x="-2150" y="2110" font-size="52">1 km</text></g>`;
+  s+=`</g></svg>`;return s;
+}
+function S1(L){return L.S;}
+function visa(city){
+  CITY=city;LAY=bygg(city);const w=document.getElementById("kartw");w.innerHTML=ritaSvg(LAY);
+  const zb=document.createElement("div");zb.id="zb";[["+",1.4],["−",1/1.4],["⟲",0]].forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{if(!f){V=V0.slice();ap();lod();}else zoom(f,.5,.5);};zb.appendChild(b);});w.appendChild(zb);
+  V0=w.querySelector("svg").getAttribute("viewBox").split(" ").map(Number);V=V0.slice();
+  const tot=city.stadsdelar.reduce((a,d)=>a+d.inv,0);
+  document.getElementById("info").innerHTML=`<h3>${city.namn}</h3>Invånare: <b>${tot.toLocaleString("sv-SE")}</b> i ${city.stadsdelar.length} stadsdelar<br>Hav kl ${city.havKl} · flod kl ${city.flodKl} · landvägar kl ${city.landvagar.join(" och kl ")} · farled kl ${city.farledKl}<div style="margin-top:8px">`+Object.entries(TYPER).filter(([k])=>city.stadsdelar.some(d=>d.typ===k)).map(([k,v])=>`<span style="margin-right:10px;white-space:nowrap"><span class="sw" style="background:${v.farg}"></span>${v.namn}</span>`).join("")+`</div>`;
+  document.getElementById("spec").value=JSON.stringify(city,null,1);SEL=-1;
+}
+
+let CACHE={},LODT=null,BUSY=false;
+function delSpec(i){const L=LAY,d=L.D[i],P=STADSDEL[d.typ]||{},vatt=d.poly.some(p=>L.inSea(p));
+  return{namn:d.namn,seed:seedOf(CITY.namn+d.id),inv:d.inv,mat:P.mat||"tegel",vatten:vatt?"ja":"nej",dirW:CITY.havKl,berg:"nej",dirM:12,pFiske:P.pFiske??20,pJord:0,pHandel:P.pHandel??20,pHant:P.pHant??10,mur:"ingen",torn:0,portar:1,gard:P.gard??0.2,gator:P.gator||8,egna:P.egna||"",zoom:"nara",akrar:0,stadsdel:d.typ,
+   delar:{stil:(window.GRIDSTIL||new URLSearchParams(location.search).get('stil')||'plan'),poly:d.poly,dc:d.c,C:[0,0],radius:500,ang:0.42+Math.atan2(L.dW[1],L.dW[0]),bend:40,shoreFn:L.shore,noBuild:p=>L.inRiv(p)||(d.typ==='hamn'&&L.shore(dot(p,L.pW))-dot(p,L.dW)<26)||(d.typ==='hantverk'&&L.rOff(dot(p,L.pR))-L.rHW(dot(p,L.pR))-dot(p,L.dR)<28),hamn:d.typ==='hamn'?{dW:L.dW,pW:L.pW}:(d.typ==='hantverk'?{dW:L.dR,pW:L.pR,sh:t=>L.rOff(t)-L.rHW(t)}:null),vagLinjer:L.vag}};}
+function skapa(i){if(CACHE[i])return CACHE[i];const r=generera(delSpec(i),0,false);CACHE[i]=r;return r;}
+function synliga(){const out=[];LAY.D.forEach((d,i)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of d.poly){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}
+  if(x1>V[0]&&x0<V[0]+V[2]&&y1>V[1]&&y0<V[1]+V[3])out.push(i);});return out;}
+function lod(){clearTimeout(LODT);LODT=setTimeout(lodNu,220);}
+function ovl(){const A=document.getElementById('ovA'),B=document.getElementById('ovB'),det=V&&V[2]<=1500;if(A)A.style.display=det?'none':'';const T1=document.querySelector('.ovt'),T2=document.querySelector('.ovtd');if(T1)T1.style.display=det?'none':'';if(T2)T2.style.display=det?'':'none';if(B)B.style.display=det?'':'none';const sv=document.querySelector('#kartw svg');if(sv)sv.classList.toggle('detalj',!!det);}
+function lodNu(){if(LAY)ovl();if(BUSY||!LAY)return;const det=document.getElementById("det"),lb=document.getElementById("lbls"),st=document.getElementById("status");
+  if(V[2]>1500){det.innerHTML="";if(lb)lb.style.display="";st.textContent="";return;}
+  const vis=synliga();const need=vis.filter(i=>!CACHE[i]);
+  const bygga=()=>{det.innerHTML=vis.map(i=>`<g class="dg" data-d="${i}">${CACHE[i].svg}</g>`).join("")+vagLager()+vis.map(i=>`<g class="dg" data-d="${i}">${CACHE[i].svg2}</g>`).join("");if(lb)lb.style.display="none";st.textContent="";BUSY=false;};
+  if(need.length){BUSY=true;st.textContent="Skapar kvarter ("+need.length+" stadsdel"+(need.length>1?"ar":"")+")…";
+    setTimeout(()=>{try{need.forEach(skapa);}catch(e){console.error(e);}bygga();if(vis.some(i=>!CACHE[i]))return;},40);}else bygga();}
+function vagLager(){const P=a=>a.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");let o="";
+  const snap=LAY.vag.map(l=>({w:l.w,h:l.h,pts:l.pts.map(p=>{for(const k in CACHE){const d=LAY.D[k],pc=CACHE[k].info.pc;if(pc&&Math.hypot(p[0]-d.c[0],p[1]-d.c[1])<1)return pc;}return p;})}));
+  for(const l of snap)o+=`<polyline points="${P(l.pts)}" fill="none" stroke="#f3e9c9" stroke-width="${l.w*2}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<g id="gv" pointer-events="none">${o}</g>`;}
+function zoomTill(i){const d=LAY.D[i];V=[d.c[0]-700,d.c[1]-600,1400,1200];ap();lodNu();}
+function visaFakta(i){const el=document.getElementById("faktd");if(!el)return;const c=CACHE[i];el.innerHTML=c?`<small>Skapade kvarter: ca ${Math.round((c.info.hus||0)*3.6).toLocaleString("sv-SE")} invånare i ${c.info.hus} bostadshus, ${c.info.torg} torg.</small>`:"";}
+// zoom och förflyttning
+let V=null,V0=null;
+function ap(){const e=document.querySelector("#kartw svg");if(e)e.setAttribute("viewBox",V.map(x=>x.toFixed(1)).join(" "));}
+function zoom(f,fx,fy){const nw=Math.max(V0[2]/14,Math.min(V0[2]*1.3,V[2]/f)),k=nw/V[2];V[0]+=(V[2]-nw)*fx;V[1]+=(V[3]-V[3]*k)*fy;V[3]*=k;V[2]=nw;ap();lod();}
+(function(){const w=document.getElementById("kartw");let dr=null,dn=null;
+ w.addEventListener("wheel",ev=>{ev.preventDefault();const r=w.querySelector("svg").getBoundingClientRect();zoom(ev.deltaY<0?1.25:1/1.25,(ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height);},{passive:false});
+ w.addEventListener("pointerdown",ev=>{if(ev.target.closest("#zb"))return;dr=[ev.clientX,ev.clientY];dn=dr.slice();w.setPointerCapture(ev.pointerId);});
+ w.addEventListener("pointermove",ev=>{if(!dr)return;const r=w.querySelector("svg").getBoundingClientRect();V[0]-=(ev.clientX-dr[0])*V[2]/r.width;V[1]-=(ev.clientY-dr[1])*V[3]/r.height;dr=[ev.clientX,ev.clientY];ap();lod();});
+ w.addEventListener("pointerup",ev=>{if(dn&&Math.hypot(ev.clientX-dn[0],ev.clientY-dn[1])<5){const e=document.elementFromPoint(ev.clientX,ev.clientY);klickKarta(ev,e);}dr=null;dn=null;});
+ w.addEventListener("dblclick",()=>{V=V0.slice();ap();lod();});})();
+function klickKarta(ev,e){if(!e)return;
+  if(e.classList.contains("dist")){valj(+e.dataset.i);return;}
+  const g=e.closest&&e.closest(".dg");
+  if(g){const di=+g.dataset.d,r=document.querySelector("#kartw svg").getBoundingClientRect(),wp=[V[0]+(ev.clientX-r.left)/r.width*V[2],V[1]+(ev.clientY-r.top)/r.height*V[3]];
+    document.querySelectorAll(".bh.sel").forEach(x=>x.classList.remove("sel"));
+    if(e.classList.contains("bh")){e.classList.add("sel");const b=CACHE[di].bygg[+e.dataset.i];valj(di);const f=document.getElementById("faktd");if(f)f.innerHTML=`<div style="margin-top:6px;padding:6px 8px;background:#26241f;border-radius:6px"><b>${b.namn}</b><br>${b.typ} · ${b.vaningar} vån · ${b.yta_per_vaning} m² per våning</div>`+f.innerHTML;}
+    else{const hit=LAY.D.findIndex(d=>inPoly(wp,d.poly));if(hit>=0)valj(hit);}}}
+function grannar(i){const L=LAY,d=L.D[i];return L.D.filter((e,j)=>j!==i&&len(e.c,d.c)<L.S*1.2);}
+function valj(i){SEL=i;const d=LAY.D[i],T=TYPER[d.typ];document.querySelectorAll(".dist").forEach(e=>e.classList.toggle("sel",+e.dataset.i===i));
+  const gr=grannar(i).map(e=>e.namn).join(", ");
+  document.getElementById("valt").innerHTML=`<h3>${d.namn}</h3><span class="sw" style="background:${T.farg}"></span>${T.namn} · <b>${d.inv.toLocaleString("sv-SE")}</b> invånare<br>${T.txt}<br><small>Grannar: ${gr||"–"}</small><br><button id="zt">Zooma in och visa kvarteren</button><button class="sec" id="opn">Egen karta</button><div id="faktd"></div><br><small>Kvarteren skapas när du zoomar in. Samma stadsdel ger alltid samma kvarter, och gatorna fortsätter över gränserna.</small>`;
+  document.getElementById("opn").onclick=()=>oppna(i);document.getElementById("zt").onclick=()=>zoomTill(i);visaFakta(i);}
+function seedOf(str){let h=0;for(const c of str)h=(h*31+c.charCodeAt(0))%9973;return h+1;}
+function oppna(i){const L=LAY,d=L.D[i],vatt=d.poly.some(p=>L.inSea(p))||d.poly.some(p=>L.inSea([p[0]*1.0,p[1]*1.0]));
+  const hours=[...new Set(grannar(i).map(e=>{const a=Math.atan2(e.c[0]-d.c[0],-(e.c[1]-d.c[1]));let h=Math.round(((a*180/Math.PI+360)%360)/30);return h===0?12:h;}))];
+  const sp={namn:d.namn,inv:d.inv,seed:seedOf(CITY.namn+d.id),stadsdel:d.typ,vatten:vatt?"ja":"nej",dirW:CITY.havKl,mur:"ingen",torn:0,akrar:0,zoom:"nara",embed:true,vagar:hours.length?hours:[6],berg:"nej"};
+  document.getElementById("fr").src="stadsbyggare.html#spec="+encodeURIComponent(JSON.stringify(sp));document.getElementById("modal").style.display="block";}
+document.getElementById("stang").onclick=()=>{document.getElementById("modal").style.display="none";document.getElementById("fr").src="about:blank";};
+document.getElementById("uppd").onclick=()=>{try{visa(JSON.parse(document.getElementById("spec").value));}catch(e){alert("Kunde inte läsa texten: "+e.message);}};
+visa(SAST);
+</script></body></html>
