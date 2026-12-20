@@ -96,9 +96,7 @@ function ritaSvg(L){
   const VB=[-3200,-3000,6400,5600];
   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB.join(" ")}"><rect x="-4000" y="-4000" width="8000" height="8000" fill="#e4e8b4"/><g id="vy">`;
   const near=p=>D.some(d=>len(p,d.c)<560);
-  // skog
-  let tA="",tB="";const rb2=mkRng(city.namn+"|skogB");for(let k=0,n=0;k<1600&&n<520;k++){const p=[VB[0]+rr()*VB[2],VB[1]+rr()*VB[3]];if(inSea(p)||inRiv(p)||near(p))continue;{const r0=14+rr()*16;tA+=treeC(p[0],p[1],r0,rr);tB+=treeC(p[0],p[1],r0*0.2,rb2);}n++;}
-  s+=`<g class="ovt">${tA}</g><g class="ovtd" style="display:none">${tB}</g>`;
+  s+='@@FT@@';
   // vatten
   const band=[];for(let t=-4200;t<=4200;t+=60){const o=shore(t);band.push([dW[0]*o+pW[0]*t,dW[1]*o+pW[1]*t]);}
   band.push([dW[0]*9000+pW[0]*4200,dW[1]*9000+pW[1]*4200],[dW[0]*9000-pW[0]*4200,dW[1]*9000-pW[1]*4200]);
@@ -146,14 +144,66 @@ function ritaSvg(L){
     {const X=`<polygon points="${P2(q)}" fill="#b8905a" stroke="#4a3a22" stroke-width="5" pointer-events="none"/>`;s+=X;brs+=X;}}
   s+=`<g id="det"></g>`;
   s+=`<g id="rivTop" pointer-events="none">${rivPoly()}${brs}</g>`;
-  const mkMur=k=>{let s="";
-  // (inre murar borttagna)
-  // yttre mur
+  const buildPer=()=>{
   const allv=[];D.forEach(d=>d.poly.forEach(p=>allv.push(p)));const hull=hullOf(allv);
   const per=[];let Ltot=0;for(let i=0;i<hull.length;i++){const a=hull[i],b=hull[(i+1)%hull.length],l=len(a,b),n=Math.ceil(l/25);for(let k=0;k<n;k++)per.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);Ltot+=l;}
   const wA=[];
   {const cx=per.reduce((a,p)=>a+p[0],0)/per.length,cy=per.reduce((a,p)=>a+p[1],0)/per.length,n0=per.length,np=per.map((p,i)=>{const a=per[(i+n0-1)%n0],b=per[(i+1)%n0],tx=b[0]-a[0],ty=b[1]-a[1],tl=Math.hypot(tx,ty)||1;let nx=ty/tl,ny=-tx/tl;if(nx*(p[0]-cx)+ny*(p[1]-cy)<0){nx=-nx;ny=-ny;}const sa=i*25,w=Math.max(0,30+26*Math.sin(sa/260+.4)+17*Math.sin(sa/105+1.7)+10*Math.sin(sa/53+.9)+6*Math.sin(sa/29)),tj=11*Math.sin(sa/71+2.2);wA[i]=w;return[p[0]+nx*w+tx/tl*tj,p[1]+ny*w+ty/tl*tj];});np.forEach((p,i)=>{per[i]=p;});}
   for(const p of per){const t=dot(p,pR),o=dot(p,dR),b=rOff(t)-rHW(t)-8;if(dot(p,dR)>1000&&o>b-170&&o<b+90){p[0]+=dR[0]*(b-o);p[1]+=dR[1]*(b-o);}}
+  return {per,wA};};
+  const PERW=buildPer();
+
+  // ===== ÅKERMARK OCH LANTBRUK =====
+  const FLD=[];  const fBk={};
+  const fld=p=>{const kx=Math.floor(p[0]/150),ky=Math.floor(p[1]/150);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const arr=fBk[(kx+a)+","+(ky+b)];if(arr)for(const f of arr)if(Math.hypot(p[0]-f.m[0],p[1]-f.m[1])<110&&(inPoly(p,f.c)||Math.hypot(p[0]-f.m[0],p[1]-f.m[1])<18))return true;}return false;};
+  let fA="",fB="",farmA="",farmB="";
+  {const rz=mkRng(city.namn+"|zoner"),rf=mkRng(city.namn+"|akrar"),per=PERW.per,hs=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x);};
+   const Z=[];for(let q=0;q<22;q++)Z.push({c:[VB[0]+rz()*VB[2],VB[1]+rz()*VB[3]],th:rz()*Math.PI,sx:85+rz()*45,sy:55+rz()*30,ox:rz()*100,oy:rz()*100,skog:rz()<0.3});
+   const zOf=p=>{let b=0,bd=1e18;for(let q=0;q<Z.length;q++){const d=(p[0]-Z[q].c[0])**2+(p[1]-Z[q].c[1])**2;if(d<bd){bd=d;b=q;}}return b;};
+   const polysB=D.map(d=>d.poly),allP=[];D.forEach(d=>d.poly.forEach(p=>allP.push(p)));
+   const segs=[];const addPl=pts=>{for(let i=0;i<pts.length-1;i++)segs.push([pts[i],pts[i+1]]);};edges.forEach(e=>addPl(e));lr.forEach(r=>addPl(r.pts));
+   const dsg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2));return Math.hypot(p[0]-a[0]-u*dx,p[1]-a[1]-u*dy);};
+   const nearRoad=p=>segs.some(sg=>dsg(p,sg[0],sg[1])<26);
+   const minD=(p,arr)=>{let m=1e9;for(const q of arr){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<m)m=d;}return m;};
+   const wet=p=>{const t=dot(p,pR);if(inSea(p)||shore(dot(p,pW))-dot(p,dW)<30)return true;return Math.abs(dot(p,dR)-rOff(t))<rHW(t)+22;};
+   const inCity=p=>polysB.some(pl=>inPoly(p,pl));
+   const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],bil2=(c,u,v)=>lerp(lerp(c[0],c[1],u),lerp(c[3],c[2],u),v);
+   const FC={vete:"#e5cf7e",korn:"#d6d88a",grod:"#a9cd78",plog:"#b99468",bete:"#b7d58a",frukt:"#9fc279",gront:"#8cbf72",trada:"#cdbf8e"},FL={vete:"#cdb55f",korn:"#bfc272",grod:"#8fb85f",plog:"#9d7a4e",gront:"#5f9a4d",trada:"#b5a77a"};
+   const farm=(cc,u,v,sx,sy,m,fo)=>{const P=(a,b)=>[cc[0]+u[0]*a+v[0]*b,cc[1]+u[1]*a+v[1]*b],box=(a,b,w,h,c)=>`<polygon points="${P2([P(a-w/2*m,b-h/2*m),P(a+w/2*m,b-h/2*m),P(a+w/2*m,b+h/2*m),P(a-w/2*m,b+h/2*m)])}" fill="${c}" stroke="#5c5a48" stroke-width="${(0.6*m).toFixed(1)}"/>`;
+     let o=fo?`<polygon points="${P2([P(-sx*.32,-sy*.32),P(sx*.32,-sy*.32),P(sx*.32,sy*.32),P(-sx*.32,sy*.32)])}" fill="#cdbb94" stroke="#9a8a64" stroke-width=".7"/>`:"";
+     o+=box(-sx*.14,-sy*.12,11,7,"#c46a4a")+box(sx*.1,-sy*.1,20,10,"#a98558")+box(-sx*.05,sy*.15,13,7,"#b59a62")+`<circle cx="${P(sx*.2,sy*.15)[0].toFixed(1)}" cy="${P(sx*.2,sy*.15)[1].toFixed(1)}" r="${(3*m).toFixed(1)}" fill="#9a9da4" stroke="#5c5a48" stroke-width="${(0.5*m).toFixed(1)}"/>`;return o;};
+   for(const SC of [1,0.5])for(let zi=0;zi<Z.length;zi++){const z0=Z[zi];if(z0.skog)continue;const z={...z0,sx:z0.sx*SC,sy:z0.sy*SC},th=z.th,cs=Math.cos(th),sn=Math.sin(th);
+     const rng=[[VB[0],VB[1]],[VB[0]+VB[2],VB[1]],[VB[0],VB[1]+VB[3]],[VB[0]+VB[2],VB[1]+VB[3]]].map(p=>[p[0]*cs+p[1]*sn,-p[0]*sn+p[1]*cs]);
+     const u0=Math.min(...rng.map(r=>r[0]))-z.sx,u1=Math.max(...rng.map(r=>r[0]))+z.sx,v0=Math.min(...rng.map(r=>r[1]))-z.sy,v1=Math.max(...rng.map(r=>r[1]))+z.sy;
+     const i0=Math.floor((u0-z.ox)/z.sx),i1=Math.ceil((u1-z.ox)/z.sx),j0=Math.floor((v0-z.oy)/z.sy),j1=Math.ceil((v1-z.oy)/z.sy);
+     const W=(i,j)=>{const u=z.ox+i*z.sx+(hs(i*3.1+zi,j*1.7)-.5)*5,v=z.oy+j*z.sy+(hs(i*1.3,j*2.9+zi)-.5)*5;return[u*cs-v*sn,u*sn+v*cs];};
+     for(let i=i0;i<i1;i++)for(let j=j0;j<j1;j++){const c=[W(i,j),W(i+1,j),W(i+1,j+1),W(i,j+1)],m=[(c[0][0]+c[2][0])/2,(c[0][1]+c[2][1])/2];
+       if(m[0]<VB[0]||m[0]>VB[0]+VB[2]||m[1]<VB[1]||m[1]>VB[1]+VB[3])continue;
+       if(zOf(m)!==zi||c.some(p=>zOf(p)!==zi))continue;if(SC<1&&((!inPoly(m,per)&&minD(m,per)>260)||fld(m)||c.some(fld)))continue;
+       const pts=c.concat([m]);if(pts.some(wet))continue;if(pts.some(p=>inCity(p)||minD(p,allP)<(SC<1?15:24)))continue;if(pts.some(p=>minD(p,per)<(SC<1?9:12)))continue;if(pts.some(nearRoad))continue;
+       const dW2=minD(m,per),inside=inPoly(m,per);if(!inside&&dW2>800+450*Math.sin(m[0]/530+1)*Math.sin(m[1]/610+2))continue;const _x=0,h=hs(i*7.3+zi,j*5.1),h2=hs(i*2.2,j*9.7+zi);
+       let ty;const nearF=dW2<650;const r=h;
+       if(nearF){ty=r<.24?"gront":r<.4?"frukt":r<.66?"bete":r<.8?"grod":r<.9?"plog":"vete";}else{ty=r<.3?"vete":r<.5?"korn":r<.6?"grod":r<.76?"plog":r<.9?"bete":r<.94?"frukt":"trada";}
+       const isFarm=h2<0.035&&ty!=="frukt",u=[(c[1][0]-c[0][0]),(c[1][1]-c[0][1])],lu=Math.hypot(u[0],u[1])||1,uu=[u[0]/lu,u[1]/lu],vv=[-uu[1],uu[0]];
+       {const f0={m,c},k0=Math.floor(m[0]/150)+","+Math.floor(m[1]/150);FLD.push(f0);(fBk[k0]=fBk[k0]||[]).push(f0);}
+       fA+=`<polygon points="${P2(c)}" fill="${FC[ty]}" stroke="#86a15a" stroke-width="2.2" stroke-linejoin="round"/>`;
+       if(isFarm){farmA+=farm(m,uu,vv,z.sx,z.sy,2.6,false);farmB+=farm(m,uu,vv,z.sx,z.sy,1,true);continue;}
+       // detalj
+       if(ty==="bete"){fB+=`<polygon points="${P2(c)}" fill="none" stroke="#8a6a3e" stroke-width=".6" stroke-dasharray="1.5 1.2"/>`;
+         const na=Math.round(z.sx*z.sy/1000);for(let q=0;q<na;q++){const p=bil2(c,.1+rf()*.8,.1+rf()*.8),cow=rf()<0.4;fB+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${cow?1.5:1.0}" fill="${cow?"#6b4a34":"#f4f1e6"}"/>`;}}
+       else if(ty==="frukt"){const nu=Math.max(2,Math.floor(z.sx/9)),nv=Math.max(2,Math.floor(z.sy/8));for(let a=0;a<nu;a++)for(let b2=0;b2<nv;b2++){const p=bil2(c,(a+.5)/nu,(b2+.5)/nv);fB+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.9" fill="#5f9a4d" stroke="#3f6b45" stroke-width=".3"/>`;}}
+       else{const sp=ty==="plog"?4.2:ty==="gront"?2.6:3,nl=Math.max(3,Math.floor(z.sy/sp)),col=FL[ty];let d="";for(let q=1;q<nl;q++){const t=q/nl,a=lerp(c[0],c[3],t),b3=lerp(c[1],c[2],t);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b3[0].toFixed(1)} ${b3[1].toFixed(1)}`;}
+         fB+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${ty==="gront"?1.3:0.55}"/>`;}
+     }}
+   var FLDX=FLD;}
+  let tA="",tB="";const rb2=mkRng(city.namn+"|skogB");for(let k=0,n=0;k<6000&&n<1500;k++){const p=[VB[0]+rr()*VB[2],VB[1]+rr()*VB[3]];if(inSea(p)||inRiv(p)||near(p)||fld(p)||inPoly(p,PERW.per))continue;{const r0=14+rr()*16;tA+=treeC(p[0],p[1],r0,rr);tB+=treeC(p[0],p[1],r0*0.2,rb2);}n++;}
+
+
+  s=s.replace("@@FT@@",`<g class="fldA"><polygon points="${P2(PERW.per)}" fill="#cfdc98"/>${fA}${farmA}</g><g class="fldB" style="display:none">${fB}${farmB}</g><g class="ovt">${tA}</g><g class="ovtd" style="display:none">${tB}</g>`);
+  const mkMur=k=>{let s="";
+  // (inre murar borttagna)
+  // yttre mur
+  const {per,wA}=PERW;
   const ok0=p=>!inSea(p)&&!inRiv(p)&&!(Math.abs(dot(p,pW)-tH)<700&&shore(dot(p,pW))-dot(p,dW)<520);
   const GT=[];for(const r of lr){let gi=-1,best=1e9;per.forEach((p,i)=>{if(!ok0(p))return;const d=Math.abs((p[0]-r.pts[0][0])*(r.to.c[1]-r.pts[0][1])-(p[1]-r.pts[0][1])*(r.to.c[0]-r.pts[0][0]))/len(r.pts[0],r.to.c),far=len(p,r.pts[0]);if(d<best&&far<len(r.pts[0],r.to.c)){best=d;gi=i;}});
     if(gi>=0){const a=per[(gi+per.length-3)%per.length],b=per[(gi+3)%per.length],tl=len(a,b)||1;GT.push({g:per[gi],t:[(b[0]-a[0])/tl,(b[1]-a[1])/tl]});}}
@@ -215,7 +265,7 @@ function skapa(i){if(CACHE[i])return CACHE[i];const r=generera(delSpec(i),0,fals
 function synliga(){const out=[];LAY.D.forEach((d,i)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of d.poly){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}
   if(x1>V[0]&&x0<V[0]+V[2]&&y1>V[1]&&y0<V[1]+V[3])out.push(i);});return out;}
 function lod(){clearTimeout(LODT);LODT=setTimeout(lodNu,220);}
-function ovl(){const A=document.getElementById('ovA'),B=document.getElementById('ovB'),det=V&&V[2]<=1500;if(A)A.style.display=det?'none':'';const T1=document.querySelector('.ovt'),T2=document.querySelector('.ovtd');if(T1)T1.style.display=det?'none':'';if(T2)T2.style.display=det?'':'none';if(B)B.style.display=det?'':'none';const sv=document.querySelector('#kartw svg');if(sv)sv.classList.toggle('detalj',!!det);}
+function ovl(){const A=document.getElementById('ovA'),B=document.getElementById('ovB'),det=V&&V[2]<=1500;if(A)A.style.display=det?'none':'';const FB=document.querySelector('.fldB');if(FB)FB.style.display=det?'':'none';const FA2=document.querySelector('.fldA');const T1=document.querySelector('.ovt'),T2=document.querySelector('.ovtd');if(T1)T1.style.display=det?'none':'';if(T2)T2.style.display=det?'':'none';if(B)B.style.display=det?'':'none';const sv=document.querySelector('#kartw svg');if(sv)sv.classList.toggle('detalj',!!det);}
 function lodNu(){if(LAY)ovl();if(BUSY||!LAY)return;const det=document.getElementById("det"),lb=document.getElementById("lbls"),st=document.getElementById("status");
   if(V[2]>1500){det.innerHTML="";if(lb)lb.style.display="";st.textContent="";return;}
   const vis=synliga();const need=vis.filter(i=>!CACHE[i]);
