@@ -154,10 +154,41 @@ function skapa(K){
     for(const sb of [-1,1]){svg+=sRect(56,160,sb*56,sb*66,"#b8a37a","#6f5a30",.8);for(let a=62;a<=154;a+=12)svg+=sRect(a,a+6,sb*58,sb*64,"#c46a4a","#4a3a22",.4);}
     for(let q=0;q<10;q++)tree(-122+rg()*12,-90+rg()*180,3.4);
   }
+  else if(typ==="hantverk"){
+    Z(-125,62,-90,90,"plats");
+    hus("Gillehus","Övrigt",-96,0,70,44,"u+",3);
+    hus("Bryggeri 1","Övrigt",-30,-74,44,32,"v+",2,"Bryggeri");hus("Bryggeri 2","Övrigt",-30,74,44,32,"v-",2,"Bryggeri");
+    hus("Vävhall 1","Övrigt",28,-74,40,32,"v+",2,"Vävhall");hus("Vävhall 2","Övrigt",28,74,40,32,"v-",2,"Vävhall");
+    pc=X(10,0);pcR=46;vag([[200,0],[10,0],[-60,0]],3,false);vag([[10,0],[-30,-60]],2.5,false);vag([[10,0],[-30,60]],2.5,false);
+    svg+=sRect(-120,56,-84,84,"#d9cfb2","#a99f82",1);
+    for(let a2=-100;a2<=40;a2+=14)svg+=sRect(a2,a2+.6,-50,50,"#c9bea0");
+    svg+=sCirc(10,0,9,"#c4baa2","#8f8570",.9)+sCirc(10,0,5.5,"#8fb8c4","#5f8a97",.7);
+    for(const sb of [-1,1])for(let q=0;q<5;q++)svg+=sRect(-4+q*12,4+q*12,sb*(28+(q%2)*3),sb*(33+(q%2)*3),["#c46a4a","#d9b04a","#6f8fb0","#a5553a","#8fae62"][q],"#4a3a22",.4);
+    for(let q=0;q<10;q++)tree(-122+rg()*12,-88+rg()*176,3.2);
+  }
+  else if(typ==="hamn"){
+    Z(-112,62,-84,84,"plats");
+    hus("Hamnkontor","Övrigt",-84,0,64,40,"u+",2);
+    hus("Tullhus 1","Övrigt",-8,-70,40,30,"v+",2,"Tullhus");hus("Tullhus 2","Övrigt",-8,70,40,30,"v-",2,"Tullhus");
+    pc=X(14,0);pcR=44;vag([[200,0],[14,0],[-50,0]],3,false);vag([[14,0],[-8,-56]],2.5,false);vag([[14,0],[-8,56]],2.5,false);
+    svg+=sRect(-108,58,-80,80,"#d6cdb4","#a99f82",1);
+    for(let b=-70;b<=70;b+=14)svg+=sRect(-104,54,b-.4,b+.4,"#c4b99a");
+    svg+=sCirc(14,0,8,"#bdb49c","#8f8570",.9)+sRect(11,17,-3,3,"#8a6a3e","#4a3a22",.6);
+    for(let q=0;q<14;q++){const a2=20+rg()*34,b2=-56+rg()*112;if(Math.abs(b2)<12)continue;svg+=sRect(a2,a2+5,b2,b2+4,"#a5753e","#4a3a22",.4);}
+    for(let q=0;q<8;q++)tree(-108+rg()*8,-80+rg()*160,3);
+  }
+  else if(typ==="kakstad"){
+    Z(-64,70,-58,58,"plats");
+    hus("Härbärge 1","Övrigt",-44,-40,34,28,"v+",2,"Härbärge");hus("Härbärge 2","Övrigt",-44,40,34,28,"v-",2,"Härbärge");
+    pc=X(6,0);pcR=34;vag([[200,0],[6,0],[-40,0]],3,false);vag([[6,0],[-40,-30]],2.5,false);vag([[6,0],[-40,30]],2.5,false);
+    svg+=sRect(-60,66,-54,54,"#cfc4a6","#a09676",1);
+    svg+=sCirc(6,0,7,"#b4a98a","#7f7558",.9)+sCirc(6,0,4,"#7a8f98","#4a5a62",.7);
+    for(let q=0;q<16;q++){const a2=-48+rg()*108,b2=-48+rg()*96;if(Math.hypot(a2-6,b2)<12)continue;svg+=sRect(a2,a2+5+rg()*4,b2,b2+3+rg()*3,["#8a6a3e","#a5553a","#6f6757","#7a6a3a"][q%4],"#3a2e18",.4);}
+  }
   else return null;
 
   const blockCell=(c,ctr)=>{for(const z of zon){if(!z.block)continue;if(inPoly(ctr,z.poly))return z;let n=0;for(const p of c)if(inPoly(p,z.poly))n++;if(n>=3)return z;}return null;};
-  return{zon,fast,vagar,trad,segs,skip,pc,pcR,svg,blockCell,minD:typ==="palats"?RING+60:0};
+  return{zon,fast,vagar,trad,segs,skip,pc,pcR,svg,blockCell,minD:typ==="palats"?RING+60:0,band:typ==="palats"?{O:K.O,r0:RING-6,r1:RING+34}:null};
 }
 window.KARNA={RING,skapa};
 })();

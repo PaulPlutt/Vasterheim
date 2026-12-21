@@ -1,13 +1,13 @@
 const STADSDEL={
  "vanlig":{},
- "palats":{ingen:1,tunn:0.12,hs:1.35,hws:1.25,gron:0.09,grand:3,gard:0.1,mat:"sten",pFiske:0,pJord:0,pHandel:10,pHant:5,egna:"Kejsarpalats: 1: 2400\nSlottskyrka: 1: 1200\nSkattekontor: 2: 420\nStatsförvaltning: 3: 450\nKejserlig vakthall: 3: 320"},
+ "palats":{cs:1.7,ingen:1,tunn:0.12,hs:1.35,hws:1.25,gron:0.09,grand:3,gard:0.1,mat:"sten",pFiske:0,pJord:0,pHandel:10,pHant:5,egna:"Kejsarpalats: 1: 2400\nSlottskyrka: 1: 1200\nSkattekontor: 2: 420\nStatsförvaltning: 3: 450\nKejserlig vakthall: 3: 320"},
  "katedral":{stil:"organiskt",hs:1.1,hws:1.1,gron:0.08,grand:2,gard:0.4,mat:"sten",pFiske:0,pJord:0,pHandel:12,pHant:8,egna:"Katedral: 1: 1500\nBiskopspalats: 1: 1100\nTempel: 12: 450\nKloster: 6: 600\nPrästbostad: 14: 220"},
  "garnison":{hs:0.95,gron:0.02,grand:2,gard:0,mat:"sten",pFiske:0,pJord:0,pHandel:8,pHant:25,egna:"Fästning: 1: 1300\nExercishall: 1: 1100\nKasern: 22: 420\nVapensmedja: 6: 260\nStall: 8: 300\nGarnisonsfängelse: 1: 450"},
  "hamn":{tunn:-0.3,hs:0.9,gron:0.01,grand:1,gard:0,mat:"tra",pFiske:50,pJord:0,pHandel:35,pHant:10,egna:"Hamnkontor: 1: 1100\nTullhus: 2: 350\nPackhus: 12: 450\nSjömanshem: 8: 250"},
  "marknad":{stil:"organiskt",hs:0.95,gron:0.03,grand:2,gard:0.2,mat:"tegel",pFiske:0,pJord:0,pHandel:80,pHant:15,egna:"Bank: 4: 320\nGillehus: 6: 380\nMarknadshall: 2: 1100"},
  "akademi":{stil:"lugn",hs:1.1,gron:0.1,grand:3,gard:0.3,mat:"sten",pFiske:0,pJord:0,pHandel:25,pHant:15,egna:"Universitet: 1: 1100\nBibliotek: 1: 1100\nHospital: 1: 1100\nAkademi: 6: 320\nKollegium: 16: 340\nLasarett: 4: 420\nSkola: 8: 300\nBiblioteksfilial: 4: 260\nObservatorium: 1: 200"},
  "hantverk":{stil:"organiskt",hs:0.95,gron:0.02,grand:1,gard:0.1,mat:"tegel",pFiske:0,pJord:0,pHandel:15,pHant:70,egna:"Gillehus: 1: 1100\nBryggeri: 4: 450\nGarveri: 6: 350\nVävhall: 4: 450"},
- "adel":{stil:"lugn",torgmitt:"staty",tunn:0.16,hs:2.2,hws:1.2,gron:0.14,grand:3,gard:0.2,mat:"sten",pFiske:0,pJord:0,pHandel:10,pHant:3,egna:"Teater: 1: 1100\nHerrgård: 2: 1100\nAdelspalats: 6: 600"},
+ "adel":{cs:1.6,stil:"lugn",torgmitt:"staty",tunn:0.2,hs:3.6,hws:1.5,gron:0.2,grand:3,gard:0.2,mat:"sten",pFiske:0,pJord:0,sh:100,pHandel:5,pHant:2,egna:"Teater: 1: 1100\nHerrgård: 2: 1100\nAdelspalats: 6: 600"},
  "borgare":{stil:"organiskt",hs:1.0,gron:0.05,grand:1,egna:"Teater: 1: 1100",gard:0.4,mat:"tegel",pFiske:0,pJord:0,pHandel:30,pHant:15},
  "kakstad":{stil:"organiskt",hs:0.55,hws:0.7,gron:0,gard:0,gator:16,mat:"tra",pFiske:5,pJord:0,pHandel:12,pHant:12}
 };
@@ -52,10 +52,10 @@ function generera(spec,att,skip){
   const inMount=p=>berg&&dot(rel(p),dM)>mAt(dot(rel(p),pM));
   const dShore=p=>vatten?shoreAt(dot(rel(p),pW))-dot(rel(p),dW):1e3;
   const inv=spec.inv, skala=inv/500, hus=D?99999:Math.round(inv/3.6);
-  const sh=Math.max(1,spec.pFiske+spec.pJord+spec.pHandel+spec.pHant);
+  const sh=P.sh||Math.max(1,spec.pFiske+spec.pJord+spec.pHandel+spec.pHant);
   const fF=vatten?spec.pFiske/sh:0, fJ=spec.pJord/sh, fH=spec.pHandel/sh, fK=spec.pHant/sh;
   const ff=fF/0.6;
-  const ANG=D?D.ang:0.42+(vatten?Math.atan2(dW[1],dW[0]):0), ca=Math.cos(ANG), sa=Math.sin(ANG), CW=64, CH=70, AMP=spec.gator;
+  const ANG=D?D.ang:0.42+(vatten?Math.atan2(dW[1],dW[0]):0), ca=Math.cos(ANG), sa=Math.sin(ANG), CS=P.cs||1, CW=64*CS, CH=70*CS, AMP=spec.gator;
   const ST=(D&&D.stil)||"nu",hsh=(p,q)=>{const s=Math.sin(p*127.1+q*311.7)*43758.5453;return s-Math.floor(s);},STM={nu:[1,0],organiskt:[2.2,9],solfjader:[1.3,3],gammal:[1.5,6],lugn:[0.8,4],plan:[0.8,4]}[ST]||[1,0];
   function F(i,j){let x=i*CW,y=j*CH;if(ST==="gammal"){x=i*CW+CW*(0.35*Math.sin(i*1.9)+0.25*Math.sin(i*0.7+2));y=j*CH+CH*(0.35*Math.sin(j*1.7+1)+0.25*Math.sin(j*0.6));}
     if(ST==="lugn"||ST==="plan"){x=i*CW+CW*(0.16*Math.sin(i*1.9)+0.10*Math.sin(i*0.7+2));y=j*CH+CH*(0.16*Math.sin(j*1.7+1)+0.10*Math.sin(j*0.6));}
@@ -272,7 +272,8 @@ function generera(spec,att,skip){
      bygg.push({namn:"Hus "+(++hn),typ:"Bostad",x:+l.m[0].toFixed(1),y:+l.m[1].toFixed(1),yta_per_vaning:Math.round(l.area),vaningar:l.area>140*hs?2:1,polygon:l.poly.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)])});}}
   if(KA){for(const f of KA.fast)bygg.push(Object.assign({},f));
     const fp=KA.fast.map(f=>f.polygon),hit=b=>fp.some(q=>b.polygon.some(p=>inPoly(p,q))||q.some(p=>inPoly(p,b.polygon))||inPoly([b.x,b.y],q));
-    for(let i=bygg.length-1;i>=0;i--){const b=bygg[i];if(b.fast||isCiv(b))continue;if(hit(b)){verge.push(b.polygon);bygg.splice(i,1);}}}
+    const BD=KA.band,inB=p=>{if(!BD)return false;const r=Math.hypot(p[0]-BD.O[0],p[1]-BD.O[1]);return r>BD.r0&&r<BD.r1;};
+    for(let i=bygg.length-1;i>=0;i--){const b=bygg[i];if(b.fast||isCiv(b))continue;if(hit(b)||inB([b.x,b.y])||b.polygon.some(inB)){verge.push(b.polygon);bygg.splice(i,1);}}}
   const varn=[];let poang=1;tagna.forEach(t=>varn.push(t));
   {const bost=bygg.filter(b=>b.typ==="Bostad").length;const rH=D?1:Math.min(1,bost/hus);if(rH<0.95)varn.push("Bara "+bost+" av "+hus+" bostadshus fick plats");
    const need=["Värdshus","Stadshus","Religiös"].concat(inv>300?["Taverna"]:[]);const rS=need.filter(t=>bygg.some(b=>b.typ===t)).length/need.length;if(rS<1)varn.push("Någon viktig byggnad (värdshus, rådhus, kapell) fick inte plats");
@@ -283,7 +284,7 @@ function generera(spec,att,skip){
      if(spec.torn>0){rT=Math.min(1,torn.length/spec.torn);if(rT<1)varn.push("Bara "+torn.length+" av "+spec.torn+" torn fick plats");}
      const wantG=explicit?vagH.length:spec.portar;rG*=Math.min(1,portar.length/Math.max(1,wantG));if(portar.length<wantG)varn.push("Bara "+portar.length+" av "+wantG+" portar fick plats");}
    if(ff>0.2){const want=Math.round(18*skala*ff),got=bygg.filter(b=>b.namn.indexOf("Båthus")===0).length;rF=Math.min(1,got/Math.max(1,want));if(rF<0.8)varn.push("Bara "+got+" av "+want+" båthus fick plats");}
-   const onRoad=bygg.filter(b=>hitCor(b.polygon)).length;if(onRoad>0)varn.push(onRoad+" byggnad(er) ligger på en väg ("+bygg.filter(b=>hitCor(b.polygon)).map(b=>b.typ).join(",")+")");
+   const onRoad=bygg.filter(b=>!b.fast&&hitCor(b.polygon)).length;if(onRoad>0)varn.push(onRoad+" byggnad(er) ligger på en väg ("+bygg.filter(b=>!b.fast&&hitCor(b.polygon)).map(b=>b.typ).join(",")+")");
    poang=-Math.min(0.2,0.04*onRoad)+0.22*rH+0.13*rS+0.35*dens+0.08*outS+0.08*rT+0.05*rG+0.09*rF;}
   pend.forEach(m=>varn.push(m));
   if(roadMoved)varn.push("Vägen vreds något för att inte gå ut i vattnet");
@@ -403,7 +404,8 @@ function generera(spec,att,skip){
       const pt=(u,v)=>[(1-v)*((1-u)*poly[0][0]+u*poly[1][0])+v*((1-u)*poly[3][0]+u*poly[2][0]),(1-v)*((1-u)*poly[0][1]+u*poly[1][1])+v*((1-u)*poly[3][1]+u*poly[2][1])];
       const P=a=>a.map(q=>pt(q[0],q[1])),box=(u,v,w)=>P([[u-w,v-w],[u+w,v-w],[u+w,v+w],[u-w,v+w]]);
       const cir=(u,v,r,k)=>{const o=[];for(let q=0;q<k;q++){const t=q/k*Math.PI*2;o.push([u+Math.cos(t)*r,v+Math.sin(t)*r]);}return P(o);};
-      if(/katedral|kyrka|tempel|kapell|kloster|basilika|helgedom|pilgrimshus|katakomb/.test(n)||typ==="Religiös")return{o:P([[.33,0],[.67,0],[.67,.3],[1,.3],[1,.55],[.67,.55],[.67,1],[.33,1],[.33,.55],[0,.55],[0,.3],[.33,.3]]),ex:[box(.5,.42,.11)]};
+      if(/kloster|prästbostad/.test(n))return{o:P([[0,0],[1,0],[1,1],[0,1]]),h:P([[.3,.3],[.7,.3],[.7,.7],[.3,.7]]),ex:[]};
+      if(/katedral|kyrka|tempel|kapell|basilika|helgedom|pilgrimshus|katakomb/.test(n)||typ==="Religiös")return{o:P([[.33,0],[.67,0],[.67,.3],[1,.3],[1,.55],[.67,.55],[.67,1],[.33,1],[.33,.55],[0,.55],[0,.3],[.33,.3]]),ex:[box(.5,.42,.11)]};
       if(/observatorium|arena|kolosseum|teater|badhus|mausoleum|vattentorn|kupolhall|rotunda/.test(n))return{o:cir(.5,.5,.5,22),ex:[cir(.5,.5,.2,14)]};
       if(/rådhus|stadshus|skatt|förvaltning|vakthall|tingshus|domstol|tullkammare|hamnkontor|gillestuga|rådssal|kansli|ämbetsverk/.test(n)||typ==="Stadshus")return{o:P([[0,.2],[.35,.2],[.35,0],[.65,0],[.65,.2],[1,.2],[1,1],[0,1]]),ex:[box(.5,.12,.07)]};
       if(/palats|residens|ämbetsbostad|hertigsäte|ambassad|herrgård|kungsgård|sällskapshus/.test(n))return{o:P([[0,0],[1,0],[1,1],[.72,1],[.72,.42],[.28,.42],[.28,1],[0,1]]),ex:[box(0.05,0.05,.06),box(.95,.05,.06),box(.05,.95,.06),box(.95,.95,.06)]};
