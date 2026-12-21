@@ -157,7 +157,7 @@ function ritaSvg(L){
   L.vag=edges.map(e=>{let pts=bojd(e[0],e[1],0.045);if(RINGR&&e[0]===pal.c){const d=D.find(x=>x.c===e[1]);if(d)pts=spoke(pts,d);}return{pts,w:7,h:1};}).concat(lr.map(r=>({pts:r.pts,w:7,h:1})));
   if(RINGR&&ring.length){const mk=mk0,ax=[mk.c[0]-pal.c[0],mk.c[1]-pal.c[1]],al=Math.hypot(ax[0],ax[1])||1,a0=Math.atan2(ax[1],ax[0]),rp=[];
     for(let k=0;k<=48;k++){const t=a0+k*Math.PI*2/48;rp.push([pal.c[0]+Math.cos(t)*RINGR,pal.c[1]+Math.sin(t)*RINGR]);}
-    L.vag.push({pts:rp,w:7,h:1});L.karna={ax:[ax[0]/al,ax[1]/al],pal};}
+    L.vag.push({pts:rp,w:7,h:1});L.karna={ax:[ax[0]/al,ax[1]/al],pal};window.PALATS={c:pal.c,u:[ax[0]/al,ax[1]/al],R:KARNA.RING,d:D.indexOf(pal)};}
   {const ra=mkRng(city.namn+"|avenyer");const done=new Set();
    D.forEach((a,i)=>D.forEach((b,j)=>{if(j<=i||len(a.c,b.c)>S1(L)*1.2||edges.some(e=>(e[0]===a.c&&e[1]===b.c)||(e[0]===b.c&&e[1]===a.c)))return;const k=i+"-"+j;if(done.has(k))return;done.add(k);
     const p0=a.c,p1=b.c,bp=bojd(p0,p1,0.06);let run=[];
