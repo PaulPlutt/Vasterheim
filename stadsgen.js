@@ -101,6 +101,7 @@ function generera(spec,att,skip){
       else split(k.c,u0,u1,v0,v1,L,NORM);
       for(const l of L){l.notch=!civic.has(k)&&!gSet.has(k)&&l.w*l.h>110&&lr()<0.3;out.push(l);}}
     return {out,yd,cells:cells.concat(torg,...torg.map(t=>t.ext||[])),torg};}
+  let GATOR_SEG=[],GATOR_VAG=[];
   function corFor(res){const cor=[];
   const addCor=(arr,w)=>{for(let i=1;i<arr.length;i++){const a=arr[i-1],b=arr[i],L=len(a,b),n=Math.max(1,Math.ceil(L/3));for(let k=0;k<n;k++)cor.push({p:[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n],w});}};
   let PC=null;if(D&&res.torg.length){const k0=res.torg[0];PC=bil(k0.c,k0.us/2,k0.vs/2);}
@@ -119,6 +120,7 @@ function generera(spec,att,skip){
   const stubs=[],stubCor=[];
   if(D){const rs=mkRng(spec.namn+"|"+spec.seed+"|stubb"),segs=[],seen=new Set();
     for(const k of res.cells){const c=k.c;for(let e=0;e<4;e++){const a=c[e],b=c[(e+1)%4],key=[a,b].map(p=>Math.round(p[0])+","+Math.round(p[1])).sort().join("|");if(seen.has(key))continue;seen.add(key);segs.push([a,b]);}}
+    GATOR_SEG=segs;GATOR_VAG=VG.concat(VL).map(l=>l.pts);
     const rayHit=(o,d,maxL)=>{let best=1e9;for(const [a,b] of segs){const ex=b[0]-a[0],ey=b[1]-a[1],den=d[0]*ey-d[1]*ex;if(Math.abs(den)<1e-9)continue;const t=((a[0]-o[0])*ey-(a[1]-o[1])*ex)/den,u=((a[0]-o[0])*d[1]-(a[1]-o[1])*d[0])/den;if(t>0&&t<maxL&&u>=0&&u<=1&&t<best)best=t;}return best<1e8?best:null;};
     for(const l of VG.concat(VL)){const pts=l.pts;if(pts.length<3)continue;let acc=rs()*60,next=40+rs()*70;
       for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=len(a,b);if(L<0.01)continue;const tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L;
@@ -158,6 +160,9 @@ function generera(spec,att,skip){
   pick("Stadshus","Rådhus",l=>l.dT*0.3,Math.min(260,vMin),null,2);
   pick("Religiös","Kapell",l=>l.dT*0.4,Math.min(170,vMin));
   if(inv>300)pick("Taverna","Krogen",l=>l.dT*0.3,Math.min(200,vMin),null,2);
+  {const nV=Math.round(inv/2800),nT=Math.max(0,Math.round(inv/650)-1);
+   for(let i=0;i<nV;i++)pick("Värdshus","Värdshuset "+(i+2),l=>Math.abs(l.dT-RAD*(0.25+R()*0.5)),Math.min(180,vMin),null,2);
+   if(inv>300)for(let i=0;i<nT;i++)pick("Taverna","Krogen "+(i+2),l=>Math.abs(l.dT-RAD*(0.2+R()*0.6)),Math.min(120,vMin),null,2);}
   const parkSet=new Set();
   {const nP=gronF>0?Math.max(1,Math.round(lots.length*gronF)):0,cand=lots.map((l,i)=>i).filter(i=>!used.has(i)&&lots[i].area>=140&&lots[i].area<=560&&lots[i].dT>RAD*0.22&&lots[i].dT<RAD*0.85),ch=[];
    for(let t=0;t<cand.length*2&&ch.length<nP;t++){const i=cand[Math.floor(R()*cand.length)];if(used.has(i))continue;if(ch.every(j=>len(lots[i].m,lots[j].m)>70)){ch.push(i);used.add(i);parkSet.add(i);}}}
@@ -405,7 +410,7 @@ function generera(spec,att,skip){
         for(const e of cs.ex)sv+=`<path d="${pth(e)}" fill="#efe6cf" stroke="#5c5a48" stroke-width=".8" pointer-events="none"/>`;
         continue;}
       const bp=VAR.has(b.typ)?varia(b.polygon,bi+7):b.polygon;sv+=`<polygon points="${P2(bp.map(p=>[p[0]+0.45,p[1]+0.6]))}" fill="#5c5a48" pointer-events="none"/><polygon class="bh" data-i="${bi}" points="${P2(bp)}" fill="${FARG[b.typ]||"#e8b06a"}" stroke="#5c5a48" stroke-width="0.9"><title>${b.namn} (${b.typ}, ${b.yta_per_vaning} m² × ${b.vaningar})</title></polygon>`;}
-    return{svg:sv1,svg2:sv,bygg,antal:antalD,poang,varn,info:{pc:PC,plz:D?res.torg.map(k=>null):0,hus:antalD.Bostad||0,torg:res.torg.length,vl:VL.length,tc:res.torg.map(k=>[k.us,k.vs])}};}
+    return{svg:sv1,svg2:sv,bygg,antal:antalD,poang,varn,info:{gator:{s:GATOR_SEG.flatMap(sg=>[+sg[0][0].toFixed(1),+sg[0][1].toFixed(1),+sg[1][0].toFixed(1),+sg[1][1].toFixed(1)]),v:GATOR_VAG.map(pts=>pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]))},pc:PC,plz:D?res.torg.map(k=>null):0,hus:antalD.Bostad||0,torg:res.torg.length,vl:VL.length,tc:res.torg.map(k=>[k.us,k.vs])}};}
   const allp=[];if(hull)hull.forEach(p=>allp.push(p));else bygg.filter(b=>b.typ!=="Jordbruk").forEach(b=>b.polygon.forEach(p=>allp.push(p)));
   const marg={nara:22,mellan:70,lang:140}[spec.zoom]||70;
   const xs=allp.map(p=>p[0]),ys=allp.map(p=>p[1]);
