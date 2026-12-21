@@ -1,6 +1,6 @@
 const STADSDEL={
  "vanlig":{},
- "palats":{tunn:0.12,hs:1.35,hws:1.25,gron:0.09,grand:3,gard:0.1,mat:"sten",pFiske:0,pJord:0,pHandel:10,pHant:5,egna:"Kejsarpalats: 1: 2400\nSlottskyrka: 1: 1200\nSkattekontor: 6: 420\nStatsförvaltning: 5: 450\nKejserlig vakthall: 3: 320"},
+ "palats":{ingen:1,tunn:0.12,hs:1.35,hws:1.25,gron:0.09,grand:3,gard:0.1,mat:"sten",pFiske:0,pJord:0,pHandel:10,pHant:5,egna:"Kejsarpalats: 1: 2400\nSlottskyrka: 1: 1200\nSkattekontor: 2: 420\nStatsförvaltning: 3: 450\nKejserlig vakthall: 3: 320"},
  "katedral":{stil:"organiskt",hs:1.1,hws:1.1,gron:0.08,grand:2,gard:0.4,mat:"sten",pFiske:0,pJord:0,pHandel:12,pHant:8,egna:"Katedral: 1: 1500\nBiskopspalats: 1: 1100\nTempel: 12: 450\nKloster: 6: 600\nPrästbostad: 14: 220"},
  "garnison":{hs:0.95,gron:0.02,grand:2,gard:0,mat:"sten",pFiske:0,pJord:0,pHandel:8,pHant:25,egna:"Fästning: 1: 1300\nExercishall: 1: 1100\nKasern: 22: 420\nVapensmedja: 6: 260\nStall: 8: 300\nGarnisonsfängelse: 1: 450"},
  "hamn":{tunn:-0.3,hs:0.9,gron:0.01,grand:1,gard:0,mat:"tra",pFiske:50,pJord:0,pHandel:35,pHant:10,egna:"Hamnkontor: 1: 1100\nTullhus: 2: 350\nPackhus: 12: 450\nSjömanshem: 8: 250"},
@@ -84,7 +84,7 @@ function generera(spec,att,skip){
       const d=len(ctr,TC);if(!D){if(d>RAD*(0.85+0.3*Math.abs(Math.sin(i*1.7+j*2.3))))continue;if(i===0&&j===0)continue;}
       cells.push({i,j,c,ctr,d,dS:dShore(ctr)});}
     const torg=[];
-    if(D&&cells.length>20){const srt=[...cells].sort((a,b)=>a.d-b.d);if(KA&&KA.pc){const s0=KA.pcR||40,q=KA.pc;torg.push({c:[[q[0]-s0,q[1]-s0],[q[0]+s0,q[1]-s0],[q[0]+s0,q[1]+s0],[q[0]-s0,q[1]+s0]],i:0,j:0,d:0,dS:1e3,syn:1});}else torg.push(srt[0]);const tr=mkRng(spec.namn+"|"+spec.seed+"|torg"),c2=cells.filter(k=>k.d>260&&k.d<430);if(c2.length)torg.push(c2[Math.floor(tr()*c2.length)]);
+    if(D&&cells.length>20){const srt=[...cells].sort((a,b)=>a.d-b.d);if(KA&&KA.pc){const s0=KA.pcR||40,q=KA.pc;torg.push({c:[[q[0]-s0,q[1]-s0],[q[0]+s0,q[1]-s0],[q[0]+s0,q[1]+s0],[q[0]-s0,q[1]+s0]],i:0,j:0,d:0,dS:1e3,syn:1});}else torg.push((KA&&KA.minD?srt.find(c=>c.d>KA.minD):null)||srt[0]);const tr=mkRng(spec.namn+"|"+spec.seed+"|torg"),c2=cells.filter(k=>k.d>260&&k.d<430);if(c2.length)torg.push(c2[Math.floor(tr()*c2.length)]);
       for(const t of torg){const ix=cells.indexOf(t);if(ix>=0)cells.splice(ix,1);}
       torg.forEach((t,ti)=>{if(t.syn){t.us=1;t.vs=1;t.ext=[];return;}t.us=1;t.vs=1;t.ext=[];const rs=mkRng(spec.namn+"|"+spec.seed+"|span"+ti);if(rs()<(ti===0?0.4:0.25)){t.us=rs()<.5?2:1;t.vs=t.us===2?(rs()<.5?2:1):2;
         for(let a=0;a<t.us;a++)for(let b=0;b<t.vs;b++){if(!a&&!b)continue;const ix=cells.findIndex(c=>c.i===t.i+a&&c.j===t.j+b);if(ix>=0)t.ext.push(cells.splice(ix,1)[0]);else{t.us=1;t.vs=1;t.ext.forEach(c=>cells.push(c));t.ext=[];a=9;break;}}}});}
@@ -158,28 +158,29 @@ function generera(spec,att,skip){
   function pick(typ,namn,score,minA,maxA,van){let m=minA||0;for(let t=0;t<4;t++){let best=null,bs=1e9;lots.forEach((l,i)=>{if(used.has(i)||l.area<m||(maxA&&l.area>maxA)||(l.area>1400&&typ!=="Övrigt"))return;const s=score(l)+R()*8;if(s<bs){bs=s;best=i;}});
     if(best!==null){used.add(best);const l=lots[best];bygg.push({namn,typ,x:+l.m[0].toFixed(1),y:+l.m[1].toFixed(1),yta_per_vaning:Math.round(l.area),vaningar:van||1,polygon:l.poly.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)])});return;}m*=0.7;}}
   const dt=l=>l.dT, nn=x=>Math.max(1,Math.round(x*skala));
+  const NO=!!P.ingen;
   const vMin=Math.max(150,Math.min(430,inv*0.8));
-  pick("Värdshus","Värdshuset",l=>l.dT*0.3-l.area*0.1,vMin,null,2);
-  pick("Stadshus","Rådhus",l=>l.dT*0.3,Math.min(260,vMin),null,2);
-  pick("Religiös","Kapell",l=>l.dT*0.4,Math.min(170,vMin));
-  if(inv>300)pick("Taverna","Krogen",l=>l.dT*0.3,Math.min(200,vMin),null,2);
-  {const nV=Math.round(inv/2800),nT=Math.max(0,Math.round(inv/650)-1);
+  if(!NO)pick("Värdshus","Värdshuset",l=>l.dT*0.3-l.area*0.1,vMin,null,2);
+  if(!NO)pick("Stadshus","Rådhus",l=>l.dT*0.3,Math.min(260,vMin),null,2);
+  if(!NO)pick("Religiös","Kapell",l=>l.dT*0.4,Math.min(170,vMin));
+  if(inv>300&&!NO)pick("Taverna","Krogen",l=>l.dT*0.3,Math.min(200,vMin),null,2);
+  {const nV=NO?0:Math.round(inv/2800),nT=NO?0:Math.max(0,Math.round(inv/650)-1);
    for(let i=0;i<nV;i++)pick("Värdshus","Värdshuset "+(i+2),l=>Math.abs(l.dT-RAD*(0.25+R()*0.5)),Math.min(180,vMin),null,2);
    if(inv>300)for(let i=0;i<nT;i++)pick("Taverna","Krogen "+(i+2),l=>Math.abs(l.dT-RAD*(0.2+R()*0.6)),Math.min(120,vMin),null,2);}
   const parkSet=new Set();
   {const nP=gronF>0?Math.max(1,Math.round(lots.length*gronF)):0,cand=lots.map((l,i)=>i).filter(i=>!used.has(i)&&lots[i].area>=140&&lots[i].area<=560&&lots[i].dT>RAD*0.22&&lots[i].dT<RAD*0.85),ch=[];
    for(let t=0;t<cand.length*2&&ch.length<nP;t++){const i=cand[Math.floor(R()*cand.length)];if(used.has(i))continue;if(ch.every(j=>len(lots[i].m,lots[j].m)>70)){ch.push(i);used.add(i);parkSet.add(i);}}}
   const HN=["Handelsbod","Bageri","Slaktare","Helare","Kryddhandel","Skräddare","Bokhandel","Apotek","Guldsmed","Tvätteri"];
-  const nH=Math.min(400,Math.max(3,Math.round(inv*fH/18))),hnm=i=>HN[i%HN.length]+(i>=HN.length?" "+(Math.floor(i/HN.length)+1):"");
+  const nH=NO?0:Math.min(400,Math.max(3,Math.round(inv*fH/18))),hnm=i=>HN[i%HN.length]+(i>=HN.length?" "+(Math.floor(i/HN.length)+1):"");
   for(let i=0;i<nH;i++){const central=i<Math.ceil(nH*0.5);pick("Handel",hnm(i),central?dt:(l=>Math.abs(l.dT-RAD*0.6)+R()*RAD*0.5),90,200);}
   if(vatten&&ff>0.2)pick("Handel","Fiskhandel",l=>Math.abs(l.dT-RAD*0.45)+(l.dS<45?80:0)+R()*30,90,200);
   const KN=["Smedja","Snickare","Tunnbindare","Skomakare","Vävare","Garvare","Repslagare","Bryggeri"];
-  for(let i=0;i<Math.min(300,Math.max(1,Math.round(inv*fK/25)));i++)pick("Hantverk",KN[i%KN.length]+(i>=KN.length?" "+(Math.floor(i/KN.length)+1):""),l=>Math.abs(l.dT-RAD*0.55)+R()*RAD*0.4,90,220);
+  for(let i=0;i<(NO?0:Math.min(300,Math.max(1,Math.round(inv*fK/25))));i++)pick("Hantverk",KN[i%KN.length]+(i>=KN.length?" "+(Math.floor(i/KN.length)+1):""),l=>Math.abs(l.dT-RAD*0.55)+R()*RAD*0.4,90,220);
   pick("Vakt","Vaktstuga",l=>Math.abs(l.dT-150),60,140);
   {const nVs=Math.max(0,Math.round(inv/900)-1);for(let i=0;i<nVs;i++)pick("Vakt","Vaktstuga "+(i+2),l=>Math.abs(l.dT-RAD*(0.2+R()*0.7)),60,160);}
   if(vatten&&ff>0.2){pick("Handel","Fiskmarknad",l=>l.dS+l.dT*0.2,220);}
-  for(let i=0;i<Math.max(1,Math.round(4*skala*(0.4+ff*0.6)));i++)pick("Lager","Lager "+(i+1),l=>l.dT*0.15-l.area*0.3,300);
-  for(let i=0;i<Math.max(1,Math.round(2*skala*(0.4+ff*0.6)));i++)pick("Lager","Fraktbolag "+(i+1),l=>-l.dT*0.3,200);
+  for(let i=0;i<(NO?0:Math.max(1,Math.round(4*skala*(0.4+ff*0.6))));i++)pick("Lager","Lager "+(i+1),l=>l.dT*0.15-l.area*0.3,300);
+  for(let i=0;i<(NO?0:Math.max(1,Math.round(2*skala*(0.4+ff*0.6))));i++)pick("Lager","Fraktbolag "+(i+1),l=>-l.dT*0.3,200);
   if(ff>0.2){for(let i=0;i<Math.round(3*skala*ff);i++)pick("Fiske","Rökeri "+(i+1),l=>l.dS+20,110,200);
     for(let i=0;i<Math.round(2*skala*ff);i++)pick("Fiske","Torkställ "+(i+1),l=>l.dS+30,90,200);
     for(let i=0;i<Math.round(18*skala*ff);i++)pick("Fiske","Båthus "+(i+1),l=>l.dS,40,130);}
@@ -403,7 +404,7 @@ function generera(spec,att,skip){
       const P=a=>a.map(q=>pt(q[0],q[1])),box=(u,v,w)=>P([[u-w,v-w],[u+w,v-w],[u+w,v+w],[u-w,v+w]]);
       const cir=(u,v,r,k)=>{const o=[];for(let q=0;q<k;q++){const t=q/k*Math.PI*2;o.push([u+Math.cos(t)*r,v+Math.sin(t)*r]);}return P(o);};
       if(/katedral|kyrka|tempel|kapell|kloster|basilika|helgedom|pilgrimshus|katakomb/.test(n)||typ==="Religiös")return{o:P([[.33,0],[.67,0],[.67,.3],[1,.3],[1,.55],[.67,.55],[.67,1],[.33,1],[.33,.55],[0,.55],[0,.3],[.33,.3]]),ex:[box(.5,.42,.11)]};
-      if(/observatorium|arena|teater|badhus|mausoleum|vattentorn|kupolhall|rotunda/.test(n))return{o:cir(.5,.5,.5,22),ex:[cir(.5,.5,.2,14)]};
+      if(/observatorium|arena|kolosseum|teater|badhus|mausoleum|vattentorn|kupolhall|rotunda/.test(n))return{o:cir(.5,.5,.5,22),ex:[cir(.5,.5,.2,14)]};
       if(/rådhus|stadshus|skatt|förvaltning|vakthall|tingshus|domstol|tullkammare|hamnkontor|gillestuga|rådssal|kansli|ämbetsverk/.test(n)||typ==="Stadshus")return{o:P([[0,.2],[.35,.2],[.35,0],[.65,0],[.65,.2],[1,.2],[1,1],[0,1]]),ex:[box(.5,.12,.07)]};
       if(/palats|residens|ämbetsbostad|hertigsäte|ambassad|herrgård|kungsgård|sällskapshus/.test(n))return{o:P([[0,0],[1,0],[1,1],[.72,1],[.72,.42],[.28,.42],[.28,1],[0,1]]),ex:[box(0.05,0.05,.06),box(.95,.05,.06),box(.05,.95,.06),box(.95,.95,.06)]};
       if(/universitet|akademi|bibliotek|skola|lärosäte|kollegium|sjukhus|hospital|handelshus|gillehus|karavanserai|marknadshall|barack/.test(n))return{o:P([[0,0],[1,0],[1,1],[0,1]]),h:P([[.27,.27],[.73,.27],[.73,.73],[.27,.73]]),ex:[]};

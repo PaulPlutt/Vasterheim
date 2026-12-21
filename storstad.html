@@ -151,11 +151,11 @@ function ritaSvg(L){
   const rb=mkRng(city.namn+"|bojar");
   const bojd=(p0,p1,amp)=>{const Ls=len(p0,p1),n=Math.max(4,Math.round(Ls/30)),nx=-(p1[1]-p0[1])/Ls,ny=(p1[0]-p0[0])/Ls,f1=rb()*6.28,f2=rb()*6.28,a1=(rb()*0.5+0.6)*amp*Ls,a2=(rb()*0.5+0.3)*amp*Ls,k1=1+Math.floor(rb()*2),pts=[];
     for(let q=0;q<=n;q++){const t=q/n,env=Math.sin(Math.PI*t),o=env*(a1*Math.sin(t*Math.PI*k1+f1)+a2*Math.sin(t*Math.PI*3.3+f2));pts.push([p0[0]+(p1[0]-p0[0])*t+nx*o,p0[1]+(p1[1]-p0[1])*t+ny*o]);}return pts;};
-  const RINGR=window.KARNA?KARNA.RING:0;
-  const spoke=(pts,d)=>{const dv=[d.c[0]-pal.c[0],d.c[1]-pal.c[1]],dl=Math.hypot(dv[0],dv[1])||1,dir=[dv[0]/dl,dv[1]/dl],o=[[pal.c[0]+dir[0]*RINGR,pal.c[1]+dir[1]*RINGR]];
-    for(const p of pts){const t=(p[0]-pal.c[0])*dir[0]+(p[1]-pal.c[1])*dir[1];if(t<=RINGR+2)continue;const q=[pal.c[0]+dir[0]*t,pal.c[1]+dir[1]*t],w=Math.min(1,Math.max(0,(t-460)/220));o.push([q[0]+(p[0]-q[0])*w,q[1]+(p[1]-q[1])*w]);}return o;};
+  const RINGR=window.KARNA?KARNA.RING+26:0,WALLR=window.KARNA?KARNA.RING:0,mk0=ring.find(d=>d.typ==="marknad")||ring[0];
+  const spoke=(pts,d)=>{const RS=(d===mk0)?WALLR:RINGR;const dv=[d.c[0]-pal.c[0],d.c[1]-pal.c[1]],dl=Math.hypot(dv[0],dv[1])||1,dir=[dv[0]/dl,dv[1]/dl],o=[[pal.c[0]+dir[0]*RS,pal.c[1]+dir[1]*RS]];
+    for(const p of pts){const t=(p[0]-pal.c[0])*dir[0]+(p[1]-pal.c[1])*dir[1];if(t<=RS+2)continue;const q=[pal.c[0]+dir[0]*t,pal.c[1]+dir[1]*t],w=Math.min(1,Math.max(0,(t-460)/220));o.push([q[0]+(p[0]-q[0])*w,q[1]+(p[1]-q[1])*w]);}return o;};
   L.vag=edges.map(e=>{let pts=bojd(e[0],e[1],0.045);if(RINGR&&e[0]===pal.c){const d=D.find(x=>x.c===e[1]);if(d)pts=spoke(pts,d);}return{pts,w:7,h:1};}).concat(lr.map(r=>({pts:r.pts,w:7,h:1})));
-  if(RINGR&&ring.length){const mk=ring.find(d=>d.typ==="marknad")||ring[0],ax=[mk.c[0]-pal.c[0],mk.c[1]-pal.c[1]],al=Math.hypot(ax[0],ax[1])||1,a0=Math.atan2(ax[1],ax[0]),rp=[];
+  if(RINGR&&ring.length){const mk=mk0,ax=[mk.c[0]-pal.c[0],mk.c[1]-pal.c[1]],al=Math.hypot(ax[0],ax[1])||1,a0=Math.atan2(ax[1],ax[0]),rp=[];
     for(let k=0;k<=48;k++){const t=a0+k*Math.PI*2/48;rp.push([pal.c[0]+Math.cos(t)*RINGR,pal.c[1]+Math.sin(t)*RINGR]);}
     L.vag.push({pts:rp,w:7,h:1});L.karna={ax:[ax[0]/al,ax[1]/al],pal};}
   {const ra=mkRng(city.namn+"|avenyer");const done=new Set();

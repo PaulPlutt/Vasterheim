@@ -34,45 +34,44 @@ function skapa(K){
 
   if(typ==="palats"){
     const R=RING;
-    // slottsområdet (rund gräsmatta innanför ringvägen) och allén
-    const disc=[];for(let k=0;k<40;k++){const t=k/40*Math.PI*2;disc.push([Math.cos(t)*(R-14),Math.sin(t)*(R-14)]);}
+    const disc=[];for(let k=0;k<40;k++){const t=k/40*Math.PI*2;disc.push([Math.cos(t)*(R-8),Math.sin(t)*(R-8)]);}
     ZP(disc,"lawn");
-    const ZA=Z(R-14,430,-64,64,"alle");
-    const forg=[[-39,-34],[150,-60],[150,60],[-39,34]];
+    Z(R-8,430,-64,64,"alle");
+    const forg=[[-39,-46],[150,-62],[150,62],[-39,46]];
     const trp=[[-96,-92],[-96,92],[-136,92],[-172,56],[-172,-56],[-136,-92]];
-    // byggnader
     hus("Kejsarpalats","Övrigt",-62,0,118,46,"u+",3);
-    hus("Slottskyrka","Övrigt",-70,104,32,50,"u+",2);
+    hus("Östra flygeln","Övrigt",-4,-84,26,70,"v+",2,"Palatsflygel");
+    hus("Västra flygeln","Övrigt",-4,84,26,70,"v-",2,"Palatsflygel");
+    hus("Slottskyrka","Övrigt",-70,112,32,50,"u+",2);
     hus("Kejserlig vakthall 1","Övrigt",150,-80,22,22,"v+",2,"Kejserlig vakthall");
     hus("Kejserlig vakthall 2","Övrigt",150,80,22,22,"v-",2,"Kejserlig vakthall");
-    hus("Kejserlig vakthall 3","Övrigt",-26,-128,24,22,"v+",2,"Kejserlig vakthall");
-    // ministerier längs allén
-    for(let i=0;i<6;i++){const a=R+26+i*32;hus("Skattekontor "+(i+1),"Övrigt",a,-46,28,24,"v+",2,"Skattekontor");}
-    for(let i=0;i<5;i++){const a=R+26+i*32;hus("Statsförvaltning "+(i+1),"Övrigt",a,46,28,24,"v-",2,"Statsförvaltning");}
-    pc=X(62,0);pcR=58;
-    // gator för gångtrafik
-    vag([[R,0],[62,0],[-40,0]],3,false);vag([[62,0],[150,-70]],2.5,false);vag([[62,0],[150,70]],2.5,false);vag([[-40,0],[-70,70],[-70,104]],2.5,false);
-    // ritning
+    hus("Kejserlig vakthall 3","Övrigt",-150,0,22,22,"u+",2,"Kejserlig vakthall");
+    for(let i=0;i<2;i++)hus("Skattekontor "+(i+1),"Övrigt",R+34+i*44,-48,30,24,"v+",2,"Skattekontor");
+    hus("Statsförvaltning 1","Övrigt",R+34+2*44,-48,30,24,"v+",2,"Statsförvaltning");
+    for(let i=1;i<3;i++)hus("Statsförvaltning "+(i+1),"Övrigt",R+34+(i-1)*44,48,30,24,"v-",2,"Statsförvaltning");
+    pc=null;
     svg+=sPoly(forg,"#e8dfc4","#b3a98a",1);
     svg+=sPoly(trp,FARG.gard,KANT.gard,1);
-    // parterre
     svg+=sRect(-102,-168,-4,4,"#8fb8c4","#5f8a97",.8);
     svg+=sRect(-132,-140,-86,86,"#eadfb8");
     for(const sb of [-1,1]){svg+=sRect(-144,-166,sb*10,sb*78,"#b4d083","#8fae62",.6);svg+=sRect(-108,-126,sb*10,sb*78,"#a9c77a","#8fae62",.6);}
     svg+=sCirc(-134,0,9,"#c4baa2","#8f8570",.8)+sCirc(-134,0,5.5,"#8fb8c4","#5f8a97",.6);
-    for(let q=0;q<22;q++){const t=q/22*Math.PI*2;tree(-134+Math.cos(t)*40*1.02-0,Math.sin(t)*86,3);}
-    // förgård: staty, fontäner, rader av träd
     svg+=sCirc(62,0,14,"#d0c6ac","#8f8570",.9)+sCirc(62,0,8.5,"#bdb49c","#8f8570",.8)+sCirc(62,0,4,"#8a7a4a","#4a4030",.8);
     for(const sb of [-1,1]){svg+=sCirc(18,sb*30,5,"#c4baa2","#8f8570",.7)+sCirc(18,sb*30,2.8,"#8fb8c4","#5f8a97",.5);svg+=sCirc(108,sb*40,5,"#c4baa2","#8f8570",.7)+sCirc(108,sb*40,2.8,"#8fb8c4","#5f8a97",.5);}
-    // portar vid ringvägen
-    for(const sb of [-1,1])svg+=sRect(R-5,R+5,sb*16-4,sb*16+4,"#8d9098","#4a4d54",.8);
-    // allé: kantsten, vägbana, trädrader
+    // slottsmur med torn och två portar (framsidan mot allén och en bakport)
+    const arc=(t0,t1)=>{const o=[];const n=Math.max(2,Math.ceil((t1-t0)/0.05));for(let k=0;k<=n;k++){const t=t0+(t1-t0)*k/n;o.push(X(Math.cos(t)*R,Math.sin(t)*R));}return o;};
+    const g=17/R,gates=[0,Math.PI],walls=[];
+    const a0=g,a1=Math.PI-g,a2=Math.PI+g,a3=2*Math.PI-g;walls.push(arc(a0,a1),arc(a2,a3));
+    for(const w of walls){const p=pp(w);svg+=`<polyline points="${p}" fill="none" stroke="#4a4d54" stroke-width="10" stroke-linejoin="round"/><polyline points="${p}" fill="none" stroke="#9a9da4" stroke-width="6" stroke-linejoin="round"/>`;}
+    for(let k=0;k<12;k++){const t=k*Math.PI/6+Math.PI/12;const c=X(Math.cos(t)*R,Math.sin(t)*R);svg+=`<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="8" fill="#8d9098" stroke="#2f3238" stroke-width="2.2"/>`;}
+    for(const t0 of gates)for(const sg of [-1,1]){const t=t0+sg*g,c=X(Math.cos(t)*R,Math.sin(t)*R);svg+=`<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="10" fill="#8d9098" stroke="#2f3238" stroke-width="2.4"/>`;
+      }
+    for(const t0 of gates){const A=X(Math.cos(t0-g)*R,Math.sin(t0-g)*R),B=X(Math.cos(t0+g)*R,Math.sin(t0+g)*R);svg+=`<polyline points="${pp([A,B])}" fill="none" stroke="#a8754a" stroke-width="5"/><polyline points="${pp([A,B])}" fill="none" stroke="#5c3d1c" stroke-width="1.6"/>`;}
     svg+=sRect(R+2,430,-62,62,"#e6dcc0");
     svg+=sRect(R+2,430,-24,24,"#efe6cb","#b3a98a",1.2);
-    for(let a=R+14;a<=420;a+=20){tree(a,-29,4.6);tree(a,29,4.6);}
-    // gräs och träd mellan förgård och ringväg
+    for(let a=R+16;a<=420;a+=20){tree(a,-29,4.6);tree(a,29,4.6);}
     for(let q=0,n=0;q<500&&n<46;q++){const a=-175+rg()*340,b=-175+rg()*350,p=X(a,b);if(Math.hypot(a,b)>R-22||Math.hypot(a,b)<10)continue;if(a<-92&&Math.abs(b)<95)continue;
-      const inF=a>-42&&a<152&&Math.abs(b)<62+ (a+39)*0.12;if(inF)continue;if(bd(p)||Math.hypot(a+62,b)<70)continue;tree(a,b,3.4+rg()*2.4);n++;}
+      const inF=a>-42&&a<152&&Math.abs(b)<66;if(inF)continue;if(bd(p)||Math.hypot(a+62,b)<70||Math.abs(b)>70&&Math.abs(a)<30)continue;tree(a,b,3.4+rg()*2.4);n++;}
   }
   else if(typ==="katedral"){
     ZP([[-175,-62],[-40,-62],[-40,62],[-175,62]].map(p=>p),"gard");
@@ -145,10 +144,20 @@ function skapa(K){
     for(let q=0;q<26;q++)tree(-60+rg()*124,-52+rg()*104,3.6);
     for(let q=0;q<10;q++){tree(-16+rg()*60,-132+rg()*50,3.4);tree(-16+rg()*60,82+rg()*50,3.4);}
   }
+  else if(typ==="borgare"){
+    Z(-125,45,-95,95,"plats");Z(45,170,-62,62,"park");
+    hus("Kolosseum","Övrigt",-40,0,136,104,"u+",3);
+    pc=X(10,0);pcR=50;vag([[200,0],[10,0],[-20,0]],3,false);
+    svg+=sRect(-120,40,-90,90,"#d9cfb2","#a99f82",1);
+    svg+=sRect(50,165,-56,56,"#b9d58a","#8fae62",1)+sRect(62,153,-5,5,"#8a6a3e","#4a3a22",.6);
+    for(let b=-50;b<=50;b+=10){svg+=sRect(50,165,b-0.3,b+0.3,"#a9c77a");}
+    for(const sb of [-1,1]){svg+=sRect(56,160,sb*56,sb*66,"#b8a37a","#6f5a30",.8);for(let a=62;a<=154;a+=12)svg+=sRect(a,a+6,sb*58,sb*64,"#c46a4a","#4a3a22",.4);}
+    for(let q=0;q<10;q++)tree(-122+rg()*12,-90+rg()*180,3.4);
+  }
   else return null;
 
   const blockCell=(c,ctr)=>{for(const z of zon){if(!z.block)continue;if(inPoly(ctr,z.poly))return z;let n=0;for(const p of c)if(inPoly(p,z.poly))n++;if(n>=3)return z;}return null;};
-  return{zon,fast,vagar,trad,segs,skip,pc,pcR,svg,blockCell};
+  return{zon,fast,vagar,trad,segs,skip,pc,pcR,svg,blockCell,minD:typ==="palats"?RING+60:0};
 }
 window.KARNA={RING,skapa};
 })();
