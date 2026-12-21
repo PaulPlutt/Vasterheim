@@ -374,7 +374,7 @@ let VP=null,vpT=0;
 window.valdPers=p=>{if(!p||!p.hem||!HUSH[p.hem])return;VP=p;let bx=document.getElementById("valdp");
   if(!bx){bx=document.createElement("div");bx.className="box";bx.id="valdp";bx.style.cssText="position:sticky;top:0;z-index:6;border:1px solid #6a8;background:#2f3d36";const by=document.getElementById("bygg");if(!by)return;by.insertAdjacentElement("beforebegin",bx);}
   const o=persOvr(p.hem,p.nr),ar=p.arbete&&p.arbete.hus&&p.arbete.hus!==p.hem?p.arbete:null;
-  let vh="";try{if(window.VAROR){if(p.kat==="jord"&&window.gardsTyp)vh=VAROR.gard(gardsTyp(p.hem).varor,p.hem);else{const sg=plan(p,S.dag).segs.find(s=>s.a&&s.a.prod);if(sg)vh=VAROR.torg(sg.a.prod,sg.a.d,p.hem+"|"+p.nr);}}}catch(e){}
+  let vh="";try{if(window.VAROR){if(p.kat==="jord"&&window.gardsTyp)vh=VAROR.gard(gardsTyp(p.hem).varor,p.hem,gardsTyp(p.hem).yrke);else{const sg=plan(p,S.dag).segs.find(s=>s.a&&s.a.prod);if(sg)vh=VAROR.torg(sg.a.prod,sg.a.d,p.hem+"|"+p.nr);}}}catch(e){}
   bx.innerHTML=`<b>👤 ${persNamn(p,o)}</b>, ${p.yrke}<br><small class="vpst"></small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="sec sm" data-a="var">📍 Var är personen</button><button class="sec sm" data-a="folj">${FOLLOW&&FOLLOW.p===p?"Sluta följa":"Följ"}</button><button class="sec sm" data-a="hem">🏠 Bostaden</button><button class="sec sm" data-a="arb"${ar?"":" disabled"} title="${ar?"":"Personen har ingen särskild arbetsplats (jobbar hemma, utomhus eller är barn/pensionär)"}">🏢 Arbetsplatsen</button><button class="sec sm" data-a="x">✕</button></div><div id="vp_varor">${vh}</div>`;
   bx.querySelectorAll("button").forEach(bt=>bt.onclick=()=>{const a=bt.dataset.a;
     if(a==="var")visaPers(p,false);
