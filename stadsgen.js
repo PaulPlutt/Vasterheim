@@ -114,7 +114,7 @@ function generera(spec,att,skip){
       for(let t=0;t<=1.0001;t+=1/Math.max(6,Math.round(L/25))){const u=1-t;pts.push([u*u*p0[0]+2*u*t*q[0]+t*t*p1[0],u*u*p0[1]+2*u*t*q[1]+t*t*p1[1]]);}return pts;};
     const klipp=pts=>{const o=[];for(const p of pts){if(!inPoly(p,D.poly)||D.noBuild(p)||inWater(p))break;o.push(p);}return o;};
     if(tc.length>1){let src=tc[0],bd=len(tc[0],tc[1])*0.8;for(const l of VG)for(const p of l.pts){const d=len(p,tc[1]);if(d<bd&&inPoly(p,D.poly)){bd=d;src=p;}}
-      const c=klipp(curva(src,tc[1]));if(c.length>3)VL.push({pts:c,w:7});}
+      const c=klipp(curva(src,tc[1]));while(KA&&c.length&&KA.zoneHit([c[0]]))c.shift();if(c.length>3)VL.push({pts:c,w:7});}
 }
   if(D&&res.torg.length){const k0=res.torg[0],Rr=0.5*Math.hypot(CW*k0.us,CH*k0.vs)*1.02;
     for(let r=0;r<=Rr;r+=4){const n=Math.max(1,Math.round(2*Math.PI*r/4));for(let q=0;q<n;q++){const t=q/n*Math.PI*2;cor.push({p:[PC[0]+Math.cos(t)*r,PC[1]+Math.sin(t)*r],w:4.5});}}}
@@ -243,7 +243,7 @@ function generera(spec,att,skip){
       for(let t=0;t<=1.0001;t+=1/Math.max(6,Math.round(L/25))){const u=1-t;pts.push([u*u*p0[0]+2*u*t*q[0]+t*t*p1[0],u*u*p0[1]+2*u*t*q[1]+t*t*p1[1]]);}return pts;};
     const klipp=pts=>{const o=[];for(const p of pts){if(!inPoly(p,D.poly)||D.noBuild(p)||inWater(p))break;o.push(p);}return o;};
     if(tc.length>1){let src=tc[0],bd=len(tc[0],tc[1])*0.8;for(const l of VG)for(const p of l.pts){const d=len(p,tc[1]);if(d<bd&&inPoly(p,D.poly)){bd=d;src=p;}}
-      const c=klipp(curva(src,tc[1]));if(c.length>3)VL.push({pts:c,w:7});}
+      const c=klipp(curva(src,tc[1]));while(KA&&c.length&&KA.zoneHit([c[0]]))c.shift();if(c.length>3)VL.push({pts:c,w:7});}
 }
   if(D&&res.torg.length){const k0=res.torg[0],Rr=0.5*Math.hypot(CW*k0.us,CH*k0.vs)*1.02;
     for(let r=0;r<=Rr;r+=4){const n=Math.max(1,Math.round(2*Math.PI*r/4));for(let q=0;q<n;q++){const t=q/n*Math.PI*2;cor.push({p:[PC[0]+Math.cos(t)*r,PC[1]+Math.sin(t)*r],w:4.5});}}}
