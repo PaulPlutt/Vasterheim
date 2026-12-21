@@ -53,6 +53,7 @@ small{color:#a9a396}
 <script src="klocka.js"></script>
 <script>
 const TYPER={
+ lant:{namn:"Landsbygden",farg:"#8cbf72",txt:"Gårdar och åkrar utanför muren. Bönderna bor här och kommer in till torgen för att sälja."},
  palats:{namn:"Kejsarpalatset",farg:"#d9b8e6",txt:"Makten sitter här: kejsarens palats, skattekontor och förvaltning. Stora torg och breda gator."},
  katedral:{namn:"Katedralkvarteret",farg:"#f0c987",txt:"Tempel, kloster och prästbostäder. Här går en stor del av skatten."},
  adel:{namn:"Adelskvarteren",farg:"#b8d4e8",txt:"Stora hus med trädgårdar och parker. Få bor här, men de bor stort."},
@@ -171,7 +172,7 @@ function ritaSvg(L){
   // ===== ÅKERMARK OCH LANTBRUK =====
   const FLD=[];  const fBk={};
   const fld=p=>{const kx=Math.floor(p[0]/150),ky=Math.floor(p[1]/150);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const arr=fBk[(kx+a)+","+(ky+b)];if(arr)for(const f of arr)if(Math.hypot(p[0]-f.m[0],p[1]-f.m[1])<110&&(inPoly(p,f.c)||Math.hypot(p[0]-f.m[0],p[1]-f.m[1])<18))return true;}return false;};
-  let fA="",fB="",farmA="",farmB="";
+  let fA="",fB="",farmA="",farmB="";const FARMS=[];window.LANTBRUK=FARMS;
   {const rz=mkRng(city.namn+"|zoner"),rf=mkRng(city.namn+"|akrar"),per=PERW.per,hs=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x);};
    const Z=[];for(let q=0;q<22;q++)Z.push({c:[VB[0]+rz()*VB[2],VB[1]+rz()*VB[3]],th:rz()*Math.PI,sx:85+rz()*45,sy:55+rz()*30,ox:rz()*100,oy:rz()*100,skog:rz()<0.3});
    const zOf=p=>{let b=0,bd=1e18;for(let q=0;q<Z.length;q++){const d=(p[0]-Z[q].c[0])**2+(p[1]-Z[q].c[1])**2;if(d<bd){bd=d;b=q;}}return b;};
@@ -199,10 +200,10 @@ function ritaSvg(L){
        const dW2=minD(m,per),inside=inPoly(m,per);if(!inside&&dW2>800+450*Math.sin(m[0]/530+1)*Math.sin(m[1]/610+2))continue;const _x=0,h=hs(i*7.3+zi,j*5.1),h2=hs(i*2.2,j*9.7+zi);
        let ty;const nearF=dW2<650;const r=h;
        if(nearF){ty=r<.24?"gront":r<.4?"frukt":r<.66?"bete":r<.8?"grod":r<.9?"plog":"vete";}else{ty=r<.3?"vete":r<.5?"korn":r<.6?"grod":r<.76?"plog":r<.9?"bete":r<.94?"frukt":"trada";}
-       const isFarm=h2<0.035&&ty!=="frukt",u=[(c[1][0]-c[0][0]),(c[1][1]-c[0][1])],lu=Math.hypot(u[0],u[1])||1,uu=[u[0]/lu,u[1]/lu],vv=[-uu[1],uu[0]];
+       const isFarm=h2<(window.GARDSTAT||0.32)&&ty!=="frukt",u=[(c[1][0]-c[0][0]),(c[1][1]-c[0][1])],lu=Math.hypot(u[0],u[1])||1,uu=[u[0]/lu,u[1]/lu],vv=[-uu[1],uu[0]];
        {const f0={m,c},k0=Math.floor(m[0]/150)+","+Math.floor(m[1]/150);FLD.push(f0);(fBk[k0]=fBk[k0]||[]).push(f0);}
        fA+=`<polygon points="${P2(c)}" fill="${FC[ty]}" stroke="#86a15a" stroke-width="2.2" stroke-linejoin="round"/>`;
-       if(isFarm){farmA+=farm(m,uu,vv,z.sx,z.sy,2.6,false);farmB+=farm(m,uu,vv,z.sx,z.sy,1,true);continue;}
+       if(isFarm){{const P0=(a,b)=>[m[0]+uu[0]*a+vv[0]*b,m[1]+uu[1]*a+vv[1]*b],ax=-z.sx*.14,bx=-z.sy*.12;FARMS.push({x:+(m[0]+uu[0]*ax+vv[0]*bx).toFixed(1),y:+(m[1]+uu[1]*ax+vv[1]*bx).toFixed(1),polygon:[P0(ax-8,bx-5.5),P0(ax+8,bx-5.5),P0(ax+8,bx+5.5),P0(ax-8,bx+5.5)].map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)])});}farmA+=farm(m,uu,vv,z.sx,z.sy,2.6,false);farmB+=farm(m,uu,vv,z.sx,z.sy,1,true);continue;}
        // detalj
        if(ty==="bete"){fB+=`<polygon points="${P2(c)}" fill="none" stroke="#8a6a3e" stroke-width=".6" stroke-dasharray="1.5 1.2"/>`;
          const na=Math.round(z.sx*z.sy/1000);for(let q=0;q<na;q++){const p=bil2(c,.1+rf()*.8,.1+rf()*.8),cow=rf()<0.4;fB+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${cow?1.5:1.0}" fill="${cow?"#6b4a34":"#f4f1e6"}"/>`;}}
@@ -264,7 +265,7 @@ function ritaSvg(L){
 }
 function S1(L){return L.S;}
 function visa(city){
-  CITY=city;CACHE={};BIDS={};REG=null;if(window.nollstallInv)nollstallInv();LAY=bygg(city);const w=document.getElementById("kartw");w.innerHTML=ritaSvg(LAY);
+  CITY=city;CACHE={};BIDS={};REG=null;if(window.nollstallInv)nollstallInv();LAY=bygg(city);const w=document.getElementById("kartw");w.innerHTML=ritaSvg(LAY);laggTillLant();
   const zb=document.createElement("div");zb.id="zb";[["+",1.4],["−",1/1.4],["⟲",0]].forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{if(!f){V=V0.slice();ap();lod();}else zoom(f,.5,.5);};zb.appendChild(b);});w.appendChild(zb);
   V0=w.querySelector("svg").getAttribute("viewBox").split(" ").map(Number);V=V0.slice();
   const tot=city.stadsdelar.reduce((a,d)=>a+d.inv,0);
@@ -276,7 +277,13 @@ let CACHE={},LODT=null,BUSY=false;
 function delSpec(i){const L=LAY,d=L.D[i],P=STADSDEL[d.typ]||{},vatt=d.poly.some(p=>L.inSea(p));
   return{namn:d.namn,seed:seedOf(CITY.namn+d.id),inv:d.inv,mat:P.mat||"tegel",vatten:vatt?"ja":"nej",dirW:CITY.havKl,berg:"nej",dirM:12,pFiske:P.pFiske??20,pJord:0,pHandel:P.pHandel??20,pHant:P.pHant??10,mur:"ingen",torn:0,portar:1,gard:P.gard??0.2,gator:P.gator||8,egna:P.egna||"",zoom:"nara",akrar:0,stadsdel:d.typ,
    delar:{stil:(window.GRIDSTIL||new URLSearchParams(location.search).get('stil')||'plan'),poly:d.poly,dc:d.c,C:[0,0],radius:500,ang:0.42+Math.atan2(L.dW[1],L.dW[0]),bend:40,shoreFn:L.shore,noBuild:p=>L.inRiv(p)||(d.typ==='hamn'&&L.shore(dot(p,L.pW))-dot(p,L.dW)<26)||(d.typ==='hantverk'&&L.rOff(dot(p,L.pR))-L.rHW(dot(p,L.pR))-dot(p,L.dR)<28),hamn:d.typ==='hamn'?{dW:L.dW,pW:L.pW}:(d.typ==='hantverk'?{dW:L.dR,pW:L.pR,sh:t=>L.rOff(t)-L.rHW(t)}:null),vagLinjer:L.vag}};}
-function skapa(i){if(CACHE[i])return CACHE[i];const r=generera(delSpec(i),0,false);CACHE[i]=r;try{omkoppla(i);}catch(e){console.error(e);}return r;}
+function laggTillLant(){const F=window.LANTBRUK||[];if(!F.length)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;F.forEach(f=>{x0=Math.min(x0,f.x);x1=Math.max(x1,f.x);y0=Math.min(y0,f.y);y1=Math.max(y1,f.y);});
+  LAY.D.push({id:"lant",namn:"Landsbygden",typ:"lant",lant:true,c:[(x0+x1)/2,(y0+y1)/2],poly:[[x0-60,y0-60],[x1+60,y0-60],[x1+60,y1+60],[x0-60,y1+60]],inv:0});}
+function skapaLant(i){const F=(window.LANTBRUK||[]).slice().sort((a,b)=>a.x-b.x||a.y-b.y),bygg=F.map(f=>({namn:"Gård",typ:"Gård",x:f.x,y:f.y,yta_per_vaning:Math.round(16*11),vaningar:1,polygon:f.polygon}));
+  const P2=a=>a.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+  const sv=bygg.map((b,bi)=>`<polygon points="${P2(b.polygon.map(p=>[p[0]+0.45,p[1]+0.6]))}" fill="#5c5a48" pointer-events="none"/><polygon class="bh" data-i="${bi}" points="${P2(b.polygon)}" fill="#d98c5f" stroke="#5c5a48" stroke-width="0.9"><title>Gård</title></polygon>`).join("");
+  return{svg:"",svg2:sv,bygg,antal:bygg.length,poang:1,varn:[],info:{pc:null,plz:0,hus:bygg.length,torg:0,vl:0,tc:0,gator:{s:[],v:[]},torgPos:[]}};}
+function skapa(i){if(CACHE[i])return CACHE[i];if(LAY.D[i].lant){CACHE[i]=skapaLant(i);try{omkoppla(i);}catch(e){console.error(e);}return CACHE[i];}const r=generera(delSpec(i),0,false);CACHE[i]=r;try{omkoppla(i);}catch(e){console.error(e);}return r;}
 function synliga(){const out=[];LAY.D.forEach((d,i)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of d.poly){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}
   if(x1>V[0]&&x0<V[0]+V[2]&&y1>V[1]&&y0<V[1]+V[3])out.push(i);});return out;}
 function lod(){clearTimeout(LODT);LODT=setTimeout(lodNu,220);}
