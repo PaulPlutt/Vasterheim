@@ -1,15 +1,15 @@
 const STADSDEL={
  "vanlig":{},
  "palats":{tunn:0.12,hs:1.35,hws:1.25,gron:0.09,grand:3,gard:0.1,mat:"sten",pFiske:0,pJord:0,pHandel:10,pHant:5,egna:"Kejsarpalats: 1: 2400\nSlottskyrka: 1: 1200\nSkattekontor: 6: 420\nStatsförvaltning: 5: 450\nKejserlig vakthall: 3: 320"},
- "katedral":{hs:1.1,hws:1.1,gron:0.08,grand:2,gard:0.4,mat:"sten",pFiske:0,pJord:0,pHandel:12,pHant:8,egna:"Katedral: 1: 1500\nBiskopspalats: 1: 1100\nTempel: 12: 450\nKloster: 6: 600\nPrästbostad: 14: 220"},
+ "katedral":{stil:"organiskt",hs:1.1,hws:1.1,gron:0.08,grand:2,gard:0.4,mat:"sten",pFiske:0,pJord:0,pHandel:12,pHant:8,egna:"Katedral: 1: 1500\nBiskopspalats: 1: 1100\nTempel: 12: 450\nKloster: 6: 600\nPrästbostad: 14: 220"},
  "garnison":{hs:0.95,gron:0.02,grand:2,gard:0,mat:"sten",pFiske:0,pJord:0,pHandel:8,pHant:25,egna:"Fästning: 1: 1300\nExercishall: 1: 1100\nKasern: 22: 420\nVapensmedja: 6: 260\nStall: 8: 300\nGarnisonsfängelse: 1: 450"},
  "hamn":{tunn:-0.3,hs:0.9,gron:0.01,grand:1,gard:0,mat:"tra",pFiske:50,pJord:0,pHandel:35,pHant:10,egna:"Hamnkontor: 1: 1100\nTullhus: 2: 350\nPackhus: 12: 450\nSjömanshem: 8: 250"},
- "marknad":{hs:0.95,gron:0.03,grand:2,gard:0.2,mat:"tegel",pFiske:0,pJord:0,pHandel:80,pHant:15,egna:"Bank: 4: 320\nGillehus: 6: 380\nMarknadshall: 2: 1100"},
- "akademi":{hs:1.1,gron:0.1,grand:3,gard:0.3,mat:"sten",pFiske:0,pJord:0,pHandel:25,pHant:15,egna:"Universitet: 1: 1100\nBibliotek: 1: 1100\nHospital: 1: 1100\nAkademi: 6: 320\nKollegium: 16: 340\nLasarett: 4: 420\nSkola: 8: 300\nBiblioteksfilial: 4: 260\nObservatorium: 1: 200"},
- "hantverk":{hs:0.95,gron:0.02,grand:1,gard:0.1,mat:"tegel",pFiske:0,pJord:0,pHandel:15,pHant:70,egna:"Gillehus: 1: 1100\nBryggeri: 4: 450\nGarveri: 6: 350\nVävhall: 4: 450"},
- "adel":{torgmitt:"staty",tunn:0.16,hs:2.2,hws:1.2,gron:0.14,grand:3,gard:0.2,mat:"sten",pFiske:0,pJord:0,pHandel:10,pHant:3,egna:"Teater: 1: 1100\nHerrgård: 2: 1100\nAdelspalats: 6: 600"},
- "borgare":{hs:1.0,gron:0.05,grand:1,egna:"Teater: 1: 1100",gard:0.4,mat:"tegel",pFiske:0,pJord:0,pHandel:30,pHant:15},
- "kakstad":{hs:0.55,hws:0.7,gron:0,gard:0,gator:16,mat:"tra",pFiske:5,pJord:0,pHandel:12,pHant:12}
+ "marknad":{stil:"organiskt",hs:0.95,gron:0.03,grand:2,gard:0.2,mat:"tegel",pFiske:0,pJord:0,pHandel:80,pHant:15,egna:"Bank: 4: 320\nGillehus: 6: 380\nMarknadshall: 2: 1100"},
+ "akademi":{stil:"lugn",hs:1.1,gron:0.1,grand:3,gard:0.3,mat:"sten",pFiske:0,pJord:0,pHandel:25,pHant:15,egna:"Universitet: 1: 1100\nBibliotek: 1: 1100\nHospital: 1: 1100\nAkademi: 6: 320\nKollegium: 16: 340\nLasarett: 4: 420\nSkola: 8: 300\nBiblioteksfilial: 4: 260\nObservatorium: 1: 200"},
+ "hantverk":{stil:"organiskt",hs:0.95,gron:0.02,grand:1,gard:0.1,mat:"tegel",pFiske:0,pJord:0,pHandel:15,pHant:70,egna:"Gillehus: 1: 1100\nBryggeri: 4: 450\nGarveri: 6: 350\nVävhall: 4: 450"},
+ "adel":{stil:"lugn",torgmitt:"staty",tunn:0.16,hs:2.2,hws:1.2,gron:0.14,grand:3,gard:0.2,mat:"sten",pFiske:0,pJord:0,pHandel:10,pHant:3,egna:"Teater: 1: 1100\nHerrgård: 2: 1100\nAdelspalats: 6: 600"},
+ "borgare":{stil:"organiskt",hs:1.0,gron:0.05,grand:1,egna:"Teater: 1: 1100",gard:0.4,mat:"tegel",pFiske:0,pJord:0,pHandel:30,pHant:15},
+ "kakstad":{stil:"organiskt",hs:0.55,hws:0.7,gron:0,gard:0,gator:16,mat:"tra",pFiske:5,pJord:0,pHandel:12,pHant:12}
 };
 const NAMNH={"norr":12,"nordost":1.5,"öster":3,"sydost":4.5,"söder":6,"sydväst":7.5,"väster":9,"nordväst":10.5};
 function hourOf(x){if(typeof x==="number")return x;if(NAMNH[x]!==undefined)return NAMNH[x];const n=parseFloat(x);return isNaN(n)?12:n;}
@@ -75,16 +75,18 @@ function generera(spec,att,skip){
     const p=pts.map(([a,b])=>bil(l.c,l.u0+(l.u1-l.u0)*a,l.v0+(l.v1-l.v0)*b));const m=[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length];
     return p.map(q=>[m[0]+(q[0]-m[0])*0.94,m[1]+(q[1]-m[1])*0.94]);}
   const total=Math.round((hus+Math.round(45*skala))*1.15)+18, GR=inv>1500?14:9;
-  function lotsFor(RAD){const cells=[],G2=D?36:GR;
+  const KA=(D&&D.karna&&window.KARNA)?window.KARNA.skapa(D.karna):null;
+  function lotsFor(RAD){const cells=[],bl=[],G2=D?36:GR;
     for(let i=-G2;i<G2;i++)for(let j=-G2;j<G2;j++){const c=[F(i,j),F(i+1,j),F(i+1,j+1),F(i,j+1)],ctr=bil(c,.5,.5);
       if(D&&!inPoly(ctr,D.poly))continue;
+      if(KA){const bz=KA.blockCell(c,ctr);if(bz){bl.push({c,z:bz});continue;}}
       if(inWater([ctr[0]+dW[0]*36,ctr[1]+dW[1]*36])||inMount([ctr[0]+dM[0]*34,ctr[1]+dM[1]*34])||(D&&D.noBuild(ctr)))continue;
       const d=len(ctr,TC);if(!D){if(d>RAD*(0.85+0.3*Math.abs(Math.sin(i*1.7+j*2.3))))continue;if(i===0&&j===0)continue;}
       cells.push({i,j,c,ctr,d,dS:dShore(ctr)});}
     const torg=[];
-    if(D&&cells.length>20){const srt=[...cells].sort((a,b)=>a.d-b.d);torg.push(srt[0]);const tr=mkRng(spec.namn+"|"+spec.seed+"|torg"),c2=cells.filter(k=>k.d>260&&k.d<430);if(c2.length)torg.push(c2[Math.floor(tr()*c2.length)]);
+    if(D&&cells.length>20){const srt=[...cells].sort((a,b)=>a.d-b.d);if(KA&&KA.pc){const s0=KA.pcR||40,q=KA.pc;torg.push({c:[[q[0]-s0,q[1]-s0],[q[0]+s0,q[1]-s0],[q[0]+s0,q[1]+s0],[q[0]-s0,q[1]+s0]],i:0,j:0,d:0,dS:1e3,syn:1});}else torg.push(srt[0]);const tr=mkRng(spec.namn+"|"+spec.seed+"|torg"),c2=cells.filter(k=>k.d>260&&k.d<430);if(c2.length)torg.push(c2[Math.floor(tr()*c2.length)]);
       for(const t of torg){const ix=cells.indexOf(t);if(ix>=0)cells.splice(ix,1);}
-      torg.forEach((t,ti)=>{t.us=1;t.vs=1;t.ext=[];const rs=mkRng(spec.namn+"|"+spec.seed+"|span"+ti);if(rs()<(ti===0?0.4:0.25)){t.us=rs()<.5?2:1;t.vs=t.us===2?(rs()<.5?2:1):2;
+      torg.forEach((t,ti)=>{if(t.syn){t.us=1;t.vs=1;t.ext=[];return;}t.us=1;t.vs=1;t.ext=[];const rs=mkRng(spec.namn+"|"+spec.seed+"|span"+ti);if(rs()<(ti===0?0.4:0.25)){t.us=rs()<.5?2:1;t.vs=t.us===2?(rs()<.5?2:1):2;
         for(let a=0;a<t.us;a++)for(let b=0;b<t.vs;b++){if(!a&&!b)continue;const ix=cells.findIndex(c=>c.i===t.i+a&&c.j===t.j+b);if(ix>=0)t.ext.push(cells.splice(ix,1)[0]);else{t.us=1;t.vs=1;t.ext.forEach(c=>cells.push(c));t.ext=[];a=9;break;}}}});}
     const civic=new Set([...cells].filter(c=>!D||(c.d>105&&!cellBlocked||(c.d>105&&!cellBlocked(c)))).sort((a,b)=>a.d-b.d).slice(0,2));
     if(vatten&&cells.length){civic.add([...cells].filter(c=>!D||c.d>105).sort((a,b)=>a.dS-b.dS)[0]||cells[0]);}
@@ -100,7 +102,7 @@ function generera(spec,att,skip){
         yd.push([[u0+tu,v0+tv],[u1-tu,v0+tv],[u1-tu,v1-tv],[u0+tu,v1-tv]].map(([a,b])=>bil(k.c,a,b)));}
       else split(k.c,u0,u1,v0,v1,L,NORM);
       for(const l of L){l.notch=!civic.has(k)&&!gSet.has(k)&&l.w*l.h>110&&lr()<0.3;out.push(l);}}
-    return {out,yd,cells:cells.concat(torg,...torg.map(t=>t.ext||[])),torg};}
+    return {out,yd,cells:cells.concat(torg.filter(t=>!t.syn),...torg.map(t=>t.ext||[])),torg,bl};}
   let GATOR_SEG=[],GATOR_VAG=[];
   function corFor(res){const cor=[];
   const addCor=(arr,w)=>{for(let i=1;i<arr.length;i++){const a=arr[i-1],b=arr[i],L=len(a,b),n=Math.max(1,Math.ceil(L/3));for(let k=0;k<n;k++)cor.push({p:[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n],w});}};
@@ -116,6 +118,7 @@ function generera(spec,att,skip){
 }
   if(D&&res.torg.length){const k0=res.torg[0],Rr=0.5*Math.hypot(CW*k0.us,CH*k0.vs)*1.02;
     for(let r=0;r<=Rr;r+=4){const n=Math.max(1,Math.round(2*Math.PI*r/4));for(let q=0;q<n;q++){const t=q/n*Math.PI*2;cor.push({p:[PC[0]+Math.cos(t)*r,PC[1]+Math.sin(t)*r],w:4.5});}}}
+  if(D&&KA)for(const l of KA.vagar)VL.push(l);
   if(D){for(const l of VG)addCor(l.pts,l.w);for(const l of VL)addCor(l.pts,l.w);}
   const stubs=[],stubCor=[];
   if(D){const rs=mkRng(spec.namn+"|"+spec.seed+"|stubb"),segs=[],seen=new Set();
@@ -182,7 +185,7 @@ function generera(spec,att,skip){
     for(let i=0;i<Math.round(18*skala*ff);i++)pick("Fiske","Båthus "+(i+1),l=>l.dS,40,130);}
   for(let i=0;i<Math.min(12,Math.round(inv*fJ/20));i++)pick("Jordbruk","Gård "+(i+1),l=>-l.dT,120);
   const egna=(spec.egna||"").split("\n").map(s=>s.trim()).filter(Boolean);
-  for(const e of egna){const m3=e.match(/^(.+?)\s*:\s*(\d+)(?:\s*:\s*(\d+))?$/),m=m3||e.match(/^(.+?)\s*[:x]\s*(\d+)$/);const nm=m?m[1].trim():e,ant=m?Math.min(200,+m[2]):1,mina=m3&&m3[3]?+m3[3]:60;for(let i=0;i<ant;i++)pick("Övrigt",ant>1?nm+" "+(i+1):nm,l=>l.dT,mina,(m3&&m3[3]&&mina<1000)?mina*3:null,mina>=500?2:1);}
+  for(const e of egna){const m3=e.match(/^(.+?)\s*:\s*(\d+)(?:\s*:\s*(\d+))?$/),m=m3||e.match(/^(.+?)\s*[:x]\s*(\d+)$/);const nm=m?m[1].trim():e,ant=m?Math.min(200,+m[2]):1,mina=m3&&m3[3]?+m3[3]:60;for(let i=(KA&&KA.skip&&KA.skip[nm])||0;i<ant;i++)pick("Övrigt",ant>1?nm+" "+(i+1):nm,l=>l.dT,mina,(m3&&m3[3]&&mina<1000)?mina*3:null,mina>=500?2:1);}
   const rest=lots.map((l,i)=>i).filter(i=>!used.has(i)&&lots[i].area<=220*hs).sort((a,b)=>lots[a].dT-lots[b].dT);
   let hn=0;for(const i of rest){if(hn>=hus)break;const l=lots[i];used.add(i);bygg.push({namn:"Hus "+(++hn),typ:"Bostad",x:+l.m[0].toFixed(1),y:+l.m[1].toFixed(1),yta_per_vaning:Math.round(l.area),vaningar:l.area>140*hs?2:1,polygon:l.poly.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)])});}
   // --- mur, torn, portar
@@ -243,6 +246,7 @@ function generera(spec,att,skip){
 }
   if(D&&res.torg.length){const k0=res.torg[0],Rr=0.5*Math.hypot(CW*k0.us,CH*k0.vs)*1.02;
     for(let r=0;r<=Rr;r+=4){const n=Math.max(1,Math.round(2*Math.PI*r/4));for(let q=0;q<n;q++){const t=q/n*Math.PI*2;cor.push({p:[PC[0]+Math.cos(t)*r,PC[1]+Math.sin(t)*r],w:4.5});}}}
+  if(D&&KA)for(const l of KA.vagar)VL.push(l);
   if(D){for(const l of VG)addCor(l.pts,l.w);for(const l of VL)addCor(l.pts,l.w);}
   if(D&&EH)for(const [O,E] of EH.stubs)addCor([O,E],3.1);
   if(hull){const hr=Math.max(...hull.map(h=>len(h,C)))+60;
@@ -265,6 +269,9 @@ function generera(spec,att,skip){
   {let nb=bygg.filter(b=>b.typ==="Bostad").length;
    for(const i of lots.map((l,i)=>i).filter(i=>!used.has(i)&&lots[i].area<=220*hs).sort((a,b)=>lots[a].dT-lots[b].dT)){if(nb>=hus)break;const l=lots[i];if(hitCor(l.poly))continue;used.add(i);nb++;
      bygg.push({namn:"Hus "+(++hn),typ:"Bostad",x:+l.m[0].toFixed(1),y:+l.m[1].toFixed(1),yta_per_vaning:Math.round(l.area),vaningar:l.area>140*hs?2:1,polygon:l.poly.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)])});}}
+  if(KA){for(const f of KA.fast)bygg.push(Object.assign({},f));
+    const fp=KA.fast.map(f=>f.polygon),hit=b=>fp.some(q=>b.polygon.some(p=>inPoly(p,q))||q.some(p=>inPoly(p,b.polygon))||inPoly([b.x,b.y],q));
+    for(let i=bygg.length-1;i>=0;i--){const b=bygg[i];if(b.fast||isCiv(b))continue;if(hit(b)){verge.push(b.polygon);bygg.splice(i,1);}}}
   const varn=[];let poang=1;tagna.forEach(t=>varn.push(t));
   {const bost=bygg.filter(b=>b.typ==="Bostad").length;const rH=D?1:Math.min(1,bost/hus);if(rH<0.95)varn.push("Bara "+bost+" av "+hus+" bostadshus fick plats");
    const need=["Värdshus","Stadshus","Religiös"].concat(inv>300?["Taverna"]:[]);const rS=need.filter(t=>bygg.some(b=>b.typ===t)).length/need.length;if(rS<1)varn.push("Någon viktig byggnad (värdshus, rådhus, kapell) fick inte plats");
@@ -342,10 +349,11 @@ function generera(spec,att,skip){
       const e0=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2],k2=Math.floor(n/2),e1=[(p[k2][0]+p[(k2+1)%n][0])/2,(p[k2][1]+p[(k2+1)%n][1])/2],mid=[(e0[0]+e1[0])/2+(rg()-.5)*10,(e0[1]+e1[1])/2+(rg()-.5)*10],pd=`M${e0[0].toFixed(1)} ${e0[1].toFixed(1)}Q${mid[0].toFixed(1)} ${mid[1].toFixed(1)} ${e1[0].toFixed(1)} ${e1[1].toFixed(1)}`;
       sv+=`<path d="${pd}" fill="none" stroke="#b9aa7c" stroke-width="3.4" stroke-linecap="round"/><path d="${pd}" fill="none" stroke="#eadfb8" stroke-width="2.2" stroke-linecap="round"/>`;
       const nt=4+Math.floor(rg()*4);for(let k=0,tr=0;tr<nt&&k<40;k++){const q=[l.m[0]+(rg()-.5)*Math.sqrt(l.area)*1.1,l.m[1]+(rg()-.5)*Math.sqrt(l.area)*1.1];if(inPoly(q,p)&&len(q,mid)>5){tt.push([q[0],q[1],3+rg()*2.2]);tr++;}}}
-    for(const l of VL)sv+=`<polyline points="${P2(l.pts)}" fill="none" stroke="${STR}" stroke-width="${l.w*2}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if(KA){for(const q of res.bl)sv+=`<polygon points="${P2(q.c)}" fill="${q.z.farg}" stroke="${q.z.farg}" stroke-width="1.2"/>`;sv+=KA.svg;for(const t of KA.trad)tt.push(t.slice());}
+    for(const l of VL){if(l.vis===false)continue;sv+=`<polyline points="${P2(l.pts)}" fill="none" stroke="${STR}" stroke-width="${l.w*2}" stroke-linecap="round" stroke-linejoin="round"/>`;}
     const sv1=sv;sv="";
     const bil2=(c,us,vs)=>[bil(c,0,0),bil(c,us,0),bil(c,us,vs),bil(c,0,vs)];
-    res.torg.forEach((k,ti)=>{const c0=k.c,du=hw(k.i)/CW,dv=hw(k.j)/CH,du2=hw(k.i+k.us)/CW,dv2=hw(k.j+k.vs)/CH,rt=mkRng(spec.namn+"|"+spec.seed+"|tf"+ti),form=Math.floor(rt()*5);
+    res.torg.forEach((k,ti)=>{if(k.syn)return;const c0=k.c,du=hw(k.i)/CW,dv=hw(k.j)/CH,du2=hw(k.i+k.us)/CW,dv2=hw(k.j+k.vs)/CH,rt=mkRng(spec.namn+"|"+spec.seed+"|tf"+ti),form=Math.floor(rt()*5);
       const mp=([x,y])=>bil(c0,du+(x+1)/2*(k.us-du-du2),dv+(y+1)/2*(k.vs-dv-dv2));
       let sh;
       if(form===0)sh=[[-1,-1],[1,-1],[1,1],[-1,1]];
@@ -411,7 +419,7 @@ function generera(spec,att,skip){
         for(const e of cs.ex)sv+=`<path d="${pth(e)}" fill="#efe6cf" stroke="#5c5a48" stroke-width=".8" pointer-events="none"/>`;
         continue;}
       const bp=VAR.has(b.typ)?varia(b.polygon,bi+7):b.polygon;sv+=`<polygon points="${P2(bp.map(p=>[p[0]+0.45,p[1]+0.6]))}" fill="#5c5a48" pointer-events="none"/><polygon class="bh" data-i="${bi}" points="${P2(bp)}" fill="${FARG[b.typ]||"#e8b06a"}" stroke="#5c5a48" stroke-width="0.9"><title>${b.namn} (${b.typ}, ${b.yta_per_vaning} m² × ${b.vaningar})</title></polygon>`;}
-    return{svg:sv1,svg2:sv,bygg,antal:antalD,poang,varn,info:{torgPos:(res.torg||[]).map(k=>{const c=bil(k.c,k.us/2,k.vs/2);return[+c[0].toFixed(1),+c[1].toFixed(1),+(0.5*Math.hypot(CW*k.us,CH*k.vs)).toFixed(1)];}),gator:{s:GATOR_SEG.flatMap(sg=>[+sg[0][0].toFixed(1),+sg[0][1].toFixed(1),+sg[1][0].toFixed(1),+sg[1][1].toFixed(1)]),v:GATOR_VAG.map(pts=>pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]))},pc:PC,plz:D?res.torg.map(k=>null):0,hus:antalD.Bostad||0,torg:res.torg.length,vl:VL.length,tc:res.torg.map(k=>[k.us,k.vs])}};}
+    return{svg:sv1,svg2:sv,bygg,antal:antalD,poang,varn,info:{torgPos:(res.torg||[]).map(k=>{const c=bil(k.c,k.us/2,k.vs/2);return[+c[0].toFixed(1),+c[1].toFixed(1),+(k.syn?KA.pcR:0.5*Math.hypot(CW*k.us,CH*k.vs)).toFixed(1)];}),gator:{s:GATOR_SEG.concat(KA?KA.segs:[]).flatMap(sg=>[+sg[0][0].toFixed(1),+sg[0][1].toFixed(1),+sg[1][0].toFixed(1),+sg[1][1].toFixed(1)]),v:GATOR_VAG.map(pts=>pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]))},pc:PC,plz:D?res.torg.map(k=>null):0,hus:antalD.Bostad||0,torg:res.torg.length,vl:VL.length,tc:res.torg.map(k=>[k.us,k.vs])}};}
   const allp=[];if(hull)hull.forEach(p=>allp.push(p));else bygg.filter(b=>b.typ!=="Jordbruk").forEach(b=>b.polygon.forEach(p=>allp.push(p)));
   const marg={nara:22,mellan:70,lang:140}[spec.zoom]||70;
   const xs=allp.map(p=>p[0]),ys=allp.map(p=>p[1]);
