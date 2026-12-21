@@ -49,6 +49,7 @@ small{color:#a9a396}
 <div id="modal"><div class="in"><button class="x sec" id="stang">Stäng ✕</button><iframe id="fr"></iframe></div></div>
 <script src="stadsgen.js"></script>
 <script>window.STADSNAMN="Sastron";try{var _k="vh_sync_url_Sastron";if(!localStorage.getItem(_k))localStorage.setItem(_k,"https://script.google.com/macros/s/AKfycbz58adKsUWUQgv5FEJBxwIWlAvczTZ64HdybbQpbwQRGSL1x9EcZGcHtXusIwUkJcfD/exec");}catch(e){}</script>
+<script src="varor.js"></script>
 <script src="invanare.js"></script>
 <script src="klocka.js"></script>
 <script>
@@ -223,13 +224,16 @@ function ritaSvg(L){
   const ok0=p=>!inSea(p)&&!inRiv(p)&&!(Math.abs(dot(p,pW)-tH)<700&&shore(dot(p,pW))-dot(p,dW)<520);
   const GT=[];for(const r of lr){let gi=-1,best=1e9;per.forEach((p,i)=>{if(!ok0(p))return;const d=Math.abs((p[0]-r.pts[0][0])*(r.to.c[1]-r.pts[0][1])-(p[1]-r.pts[0][1])*(r.to.c[0]-r.pts[0][0]))/len(r.pts[0],r.to.c),far=len(p,r.pts[0]);if(d<best&&far<len(r.pts[0],r.to.c)){best=d;gi=i;}});
     if(gi>=0){const a=per[(gi+per.length-3)%per.length],b=per[(gi+3)%per.length],tl=len(a,b)||1;GT.push({g:per[gi],t:[(b[0]-a[0])/tl,(b[1]-a[1])/tl]});}}
-  const ok=p=>ok0(p)&&!GT.some(q=>len(q.g,p)<31*k);let runs=[],cur=[];for(let i=0;i<=per.length;i++){const p=per[i%per.length];if(ok(p))cur.push(p);else{if(cur.length>1)runs.push(cur);cur=[];}}if(cur.length>1)runs.push(cur);
+  const GTW=30,ok=p=>ok0(p)&&!GT.some(q=>len(q.g,p)<(GTW-4)*k);let runs=[],cur=[];for(let i=0;i<=per.length;i++){const p=per[i%per.length];if(ok(p))cur.push(p);else{if(cur.length>1)runs.push(cur);cur=[];}}if(cur.length>1)runs.push(cur);
   const ln=(a,w,c)=>`<polyline points="${P2(a)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`;
+  {const gtw=[];for(const q of GT)for(const sd of [-1,1])gtw.push([q.g[0]+q.t[0]*GTW*k*sd,q.g[1]+q.t[1]*GTW*k*sd]);const ends=[];runs.forEach(r=>{ends.push(r[0],r[r.length-1]);});
+   for(const tp of gtw){let bp=null,bd=1e9;for(const e of ends){const d=len(e,tp);if(d<bd){bd=d;bp=e;}}if(bp&&bd<260)runs.push([bp,tp]);}}
   s+=runs.map(r=>ln(r,22*k,"#4a4d54")).join("")+runs.map(r=>ln(r,13*k,"#8d9098")).join("");
   const tw=(p,r)=>`<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="${(r*k).toFixed(1)}" fill="#8d9098" stroke="#2f3238" stroke-width="${(5*k).toFixed(1)}" pointer-events="none"/>`;
   {let last=-99;const n1=per.length;for(let i=0;i<n1;i++){const w=wA[i];let mx=true;for(let d=-5;d<=5&&mx;d++){if(d&&wA[(i+d+n1)%n1]>w)mx=false;}if(mx&&i-last>=7&&ok(per[i])){s+=tw(per[i],30);last=i;}}}
   // portar där landsvägarna möter muren
-  for(const q of GT){s+=tw([q.g[0]+q.t[0]*31*k,q.g[1]+q.t[1]*31*k],26)+tw([q.g[0]-q.t[0]*31*k,q.g[1]-q.t[1]*31*k],26);}
+  for(const q of GT){const A=[q.g[0]+q.t[0]*GTW*k,q.g[1]+q.t[1]*GTW*k],B=[q.g[0]-q.t[0]*GTW*k,q.g[1]-q.t[1]*GTW*k];
+    s+=ln([A,B],17*k,"#4a4d54")+ln([A,B],12*k,"#a8754a")+ln([A,B],3*k,"#5c3d1c")+tw(A,15)+tw(B,15);}
   // hamnen: sjömur med en öppning, vågbrytare, kaj och få rejäla pirar
   {const Wd=700,gap=210,W=(t,o)=>[dW[0]*o+pW[0]*t,dW[1]*o+pW[1]*t],mur=[],kaj=[];
    const a1=[],a2=[];for(let t=tH-Wd;t<=tH-gap;t+=25)a1.push(W(t,shore(t)-8));for(let t=tH+gap;t<=tH+Wd;t+=25)a2.push(W(t,shore(t)-8));
@@ -253,6 +257,7 @@ function ritaSvg(L){
       s+=sw([inl,b0],jw+1*m,"#f3e9c9")+sw([b0,e],jw+1.6*m,"#5a4528")+sw([b0,e],jw,"#a98558")+sw([b0,e],jw,"#caa974",`stroke-dasharray="${(1.6*dk).toFixed(2)} ${(0.6*dk).toFixed(2)}"`);
       for(const sd of [-1,1])for(const f of [0.3,0.62,0.92]){const cx=[b0[0]+dR[0]*38*f+pR[0]*sd*(jw/2+1.8*m),b0[1]+dR[1]*38*f+pR[1]*sd*(jw/2+1.8*m)],c2=bc[(bi++)%4],bt=[[-5.5,0],[-3.2,-1.9],[3.6,-1.9],[6,0],[3.6,1.9],[-3.2,1.9]].map(([x,y])=>[cx[0]+(dR[0]*x+pR[0]*y)*m*.8,cx[1]+(dR[1]*x+pR[1]*y)*m*.8]);
         s+=`<polygon points="${P2(bt)}" fill="${c2}" stroke="#4a3a22" stroke-width="${(0.5*m).toFixed(2)}" pointer-events="none"/>`;}}}}
+  if(k===1)window.STADSMUR={gates:GT.map(q=>({x:q.g[0],y:q.g[1],tx:q.t[0],ty:q.t[1]})),runs:runs.filter(r=>r.length>2).map(r=>r.map(p=>[p[0],p[1]]))};
   return s;};
   s+=`<g id="ovA">`+mkMur(1)+`</g><g id="ovB" style="display:none">`+mkMur(0.36)+`</g>`;
   // etiketter
@@ -303,7 +308,7 @@ function visaFakta(i){const el=document.getElementById("faktd");if(!el)return;co
 // zoom och förflyttning
 let V=null,V0=null;
 function ap(){const e=document.querySelector("#kartw svg");if(e)e.setAttribute("viewBox",V.map(x=>x.toFixed(1)).join(" "));}
-function zoom(f,fx,fy){const nw=Math.max(V0[2]/14,Math.min(V0[2]*1.3,V[2]/f)),k=nw/V[2];V[0]+=(V[2]-nw)*fx;V[1]+=(V[3]-V[3]*k)*fy;V[3]*=k;V[2]=nw;ap();lod();}
+function zoom(f,fx,fy){const nw=Math.max(V0[2]/80,Math.min(V0[2]*1.3,V[2]/f)),k=nw/V[2];V[0]+=(V[2]-nw)*fx;V[1]+=(V[3]-V[3]*k)*fy;V[3]*=k;V[2]=nw;ap();lod();}
 (function(){const w=document.getElementById("kartw");let dr=null,dn=null;
  w.addEventListener("wheel",ev=>{ev.preventDefault();const r=w.querySelector("svg").getBoundingClientRect();zoom(ev.deltaY<0?1.25:1/1.25,(ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height);},{passive:false});
  w.addEventListener("pointerdown",ev=>{if(ev.target.closest("#zb"))return;dr=[ev.clientX,ev.clientY];dn=dr.slice();w.setPointerCapture(ev.pointerId);});

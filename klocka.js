@@ -12,7 +12,8 @@ const SPELARE=new URLSearchParams(location.search).has("spelare");
 {const u=new URLSearchParams(location.search).get("sync");if(u){try{localStorage.setItem("vh_sync_url_"+(window.STADSNAMN||"stad"),u);}catch(e){}}}
 const SYNKU=()=>{try{return localStorage.getItem("vh_sync_url_"+(window.STADSNAMN||"stad"))||"";}catch(e){return"";}};
 const DMK="vh_dmkod_"+(window.STADSNAMN||"stad"),STK="vh_stat_"+(window.STADSNAMN||"stad");
-let OFF=0;const NOWS=()=>Date.now()+OFF;
+let OFF=0,bestRtt=1e9;const NOWS=()=>Date.now()+OFF;
+function settOff(j,t0){if(!j||!j.nu)return;const t1=Date.now(),rtt=t1-t0,off=j.nu+rtt/2-t1;if(bestRtt>1e8||rtt<=bestRtt+30){OFF=off;bestRtt=rtt;}else bestRtt=bestRtt*1.03+1;}
 const vd=d=>(((d-1+S.w0)%7)+7)%7;
 // Kalender: 12 månader à 30 dagar, 7-dagarsvecka. [månad(0-11), från, till, namn, typ]; typ: fest (stängt, torgfest, krog till 03), helg (som söndag), marknad (stor marknadsdag)
 const HOG=[[0,1,1,"Nyårsdagen","fest"],[2,21,21,"Vårfesten","fest"],[4,15,15,"Kejsarens födelsedag","fest"],[5,21,22,"Midsommar","fest"],[7,10,12,"Stora marknaden","marknad"],[8,22,22,"Skördefesten","fest"],[10,1,1,"Minnesdagen","helg"],[11,21,21,"Midvinterblot","helg"],[11,24,25,"Vinterfesten","fest"]];
@@ -39,8 +40,8 @@ let stT=0;
 function publicera(){ST.ver=NOWS();stT=performance.now();try{localStorage.setItem(STK,JSON.stringify(ST));}catch(e){}pushST();}
 function klSatt(patch,kal){if(SPELARE)return;const tot=klTot();ST.klocka=Object.assign({},ST.klocka,{tot0:tot,t0:NOWS()},patch);if(patch.tot!=null){ST.klocka.tot0=Math.max(0,patch.tot);delete ST.klocka.tot;}if(kal)ST.kal=kal;tillampaKlocka();publicera();}
 let synkSt="",ARM=null;
-async function pushST(){const u=SYNKU();if(!u||SPELARE)return;try{const r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({a:"tillstand",stad:window.STADSNAMN,kod:localStorage.getItem(DMK)||"",state:ST})});const j=await r.json();if(j.nu)OFF=j.nu-Date.now();synkSt=j.ok===false?"⚠ "+(j.fel||"Servern nekade"):"✔ delad";}catch(e){synkSt="⚠ ingen kontakt";}}
-async function pollST(){const u=SYNKU();if(!u)return;try{const r=await fetch(u+(u.includes("?")?"&":"?")+"a=tillstand&stad="+encodeURIComponent(window.STADSNAMN));const j=await r.json();if(j.nu)OFF=j.nu-Date.now();if(j.state&&j.state.ver>ST.ver&&performance.now()-stT>1500){ST=j.state;ST.typer=ST.typer||[];ST.handelser=ST.handelser||[];try{localStorage.setItem(STK,JSON.stringify(ST));}catch(e){}tillampaKlocka();urvalNu=true;handUI();}synkSt=SPELARE?"✔ följer DM:ens klocka":"✔ delad";}catch(e){synkSt="⚠ ingen kontakt";}}
+async function pushST(){const u=SYNKU();if(!u||SPELARE)return;try{const t0=Date.now();const r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({a:"tillstand",stad:window.STADSNAMN,kod:localStorage.getItem(DMK)||"",state:ST})});const j=await r.json();settOff(j,t0);synkSt=j.ok===false?"⚠ "+(j.fel||"Servern nekade"):"✔ delad";}catch(e){synkSt="⚠ ingen kontakt";}}
+async function pollST(){const u=SYNKU();if(!u)return;try{const t0=Date.now();const r=await fetch(u+(u.includes("?")?"&":"?")+"a=tillstand&stad="+encodeURIComponent(window.STADSNAMN));const j=await r.json();settOff(j,t0);if(j.state&&j.state.ver>ST.ver&&performance.now()-stT>1500){ST=j.state;ST.typer=ST.typer||[];ST.handelser=ST.handelser||[];try{localStorage.setItem(STK,JSON.stringify(ST));}catch(e){}tillampaKlocka();urvalNu=true;handUI();}synkSt=SPELARE?"✔ följer DM:ens klocka":"✔ delad";}catch(e){synkSt="⚠ ingen kontakt";}}
 setInterval(pollST,2500);
 const hh=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");};
 const FARTER=[["0,05 min/s (mycket långsamt)",.05],["0,1 min/s",.1],["0,25 min/s",.25],["0,5 min/s",.5],["1 min/s",1],["2 min/s",2],["5 min/s",5],["20 min/s",20],["1 tim/s",60]];
@@ -112,6 +113,19 @@ let LST=null;
 function lista(){if(LST)return LST;LST={shop:[],krog:[],lager:[],tempel:[],hall:[],vakt:[]};LAY.D.forEach((d,di)=>{const ids=idLista(di);LST.shop[di]=[];LST.krog[di]=[];LST.lager[di]=[];LST.tempel[di]=[];LST.hall[di]=[];LST.vakt[di]=[];CACHE[di].bygg.forEach((b,i)=>{const o={x:b.x,y:b.y,hus:ids[i]};
   if(b.typ==="Handel")LST.shop[di].push(o);else if(b.typ==="Taverna"||b.typ==="Värdshus")LST.krog[di].push(o);else if(b.typ==="Lager")LST.lager[di].push(o);else if(b.typ==="Religiös")LST.tempel[di].push(o);if(/^Marknadshall/.test(b.namn))LST.hall[di].push(o);if(b.typ==="Vakt"||/^(Kasern|Fästning|Exercishall|Kejserlig vakthall|Garnisonsfängelse)/.test(b.namn))LST.vakt[di].push(o);});});return LST;}
 const narm=(arr,pos,k,R)=>{if(!arr.length)return null;const s=arr.map(o=>[Math.hypot(o.x-pos.x,o.y-pos.y),o]).sort((a,b)=>a[0]-b[0]).slice(0,k);return s[Math.floor(R()*s.length)][1];};
+// ---------- vakthjälpare ----------
+function hsh(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return((h>>>0)%100000)/100000;}
+function cumOf(pts){const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,cum,len:cum[cum.length-1]};}
+function subPoly(P,s0,s1){const out=[];const at=s=>{let i=1;while(i<P.cum.length-1&&P.cum[i]<s)i++;const u=(s-P.cum[i-1])/((P.cum[i]-P.cum[i-1])||1),a=P.pts[i-1],b=P.pts[i];return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];};
+  out.push(at(s0));for(let i=0;i<P.pts.length;i++)if(P.cum[i]>s0&&P.cum[i]<s1)out.push(P.pts[i]);out.push(at(s1));return cumOf(out);}
+function revPoly(P){return cumOf(P.pts.slice().reverse());}
+const SNOD={};
+function ippoly(x,y,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+function gatuNoder(d){if(SNOD[d])return SNOD[d];byggGraf();const out=[];if(!GR.ok)return out;const poly=LAY.D[d].poly;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of poly){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}
+  for(let i=0;i<GR.N;i++){if(GR.off[i+1]-GR.off[i]<3)continue;const x=GR.X[i],y=GR.Y[i];if(x<x0||x>x1||y<y0||y>y1)continue;if(ippoly(x,y,poly))out.push([x,y]);}return SNOD[d]=out;}
+let PDW=null;
+function patrolD(d0,Rs){const Dd=LAY.D;if(Dd[d0]&&Dd[d0].typ!=="garnison"&&!Dd[d0].lant)return d0;if(!PDW){PDW=[];let t=0;Dd.forEach((d,i)=>{if(d.lant||d.typ==="garnison")return;t+=d.inv||1000;PDW.push([i,t]);});PDW.tot=t;}
+  if(Rs()>.88||!PDW.length)return d0;const r=Rs()*PDW.tot;for(const q of PDW)if(r<=q[1])return q[0];return d0;}
 // ---------- dagsplan ----------
 function plan(p,dag){dag=dag||S.dag;const pc=p._pls||(p._pls={});if(pc[dag])return pc[dag];const ks=Object.keys(pc);if(ks.length>3)for(const k of ks)if(Math.abs(k-dag)>1)delete pc[k];
   const di=dagInfo(dag),wd=di.wd,hog=di.hog,fest=!!(hog&&hog.typ==="fest"),mmark=!!(hog&&hog.typ==="marknad"),
@@ -137,8 +151,9 @@ function plan(p,dag){dag=dag||S.dag;const pc=p._pls||(p._pls={});if(pc[dag])retu
   const jordA=kat==="jord"&&a>=13;
   const bt=ar&&ar.hus&&CACHE[ar.d]&&CACHE[ar.d].bygg[ar.i]?CACHE[ar.d].bygg[ar.i].typ:"";
   const sjuk=!helg&&a>=13&&R()<.04;
-  const patrullA=kat==="vakt"&&a>=16&&!sjuk&&((ar&&ar.patrull&&Rs()<.3)||(/nattväktare|vaktman|palatsvakt|soldat|trossknekt/.test(yl)&&Rs()<.15));
-  let vaktPost=null;if(kat==="vakt"&&ar&&ar.patrull&&!patrullA){const dd=ar.d!=null?ar.d:hd,V0=L.vakt[dd]&&L.vakt[dd].length?L.vakt[dd]:null;if(V0){let bd=1e18;for(const o of V0){const q=Math.hypot(o.x-home.x,o.y-home.y);if(q<bd){bd=q;vaktPost={x:o.x,y:o.y,hus:o.hus,d:dd};}}}}
+  const patrullA=kat==="vakt"&&a>=16&&!sjuk&&((ar&&ar.patrull&&Rs()<.12)||(/nattväktare|vaktman|palatsvakt|soldat|trossknekt/.test(yl)&&Rs()<.08));
+  const SM=window.STADSMUR;if(SM&&!SM.P)SM.P=(SM.runs||[]).map(cumOf).filter(P=>P.len>=250);const vh=kat==="vakt"&&a>=16&&!sjuk&&!patrullA&&SM&&SM.gates.length?hsh(p.hem+"|"+p.nr+"|vp"):1,portA=vh<.012,murA=!portA&&vh<.027&&SM&&SM.P&&SM.P.length>0;
+  let vaktPost=null;if(kat==="vakt"&&ar&&ar.patrull&&!patrullA&&!portA&&!murA){const dd=ar.d!=null?ar.d:hd,V0=L.vakt[dd]&&L.vakt[dd].length?L.vakt[dd]:null;if(V0){let bd=1e18;for(const o of V0){const q=Math.hypot(o.x-home.x,o.y-home.y);if(q<bd){bd=q;vaktPost={x:o.x,y:o.y,hus:o.hus,d:dd};}}}}
   // arbetstider per yrke och dag
   const skift=()=>{const fiske=kat==="fiske",baker=/bagar/.test(yl),krog=kat==="krog",handel=kat==="handel"||bt==="Handel",hantv=kat==="hantverk"||bt==="Hantverk";let dep,dwell;
     if(fest&&!(krog||kat==="tjanst"||kat==="vakt"||baker))return{gor:false};
@@ -173,9 +188,20 @@ function plan(p,dag){dag=dag||S.dag;const pc=p._pls||(p._pls={});if(pc[dag])retu
         route(Math.max(160,Math.round(di.up)-jit(20,60)),[mk(0,jit(100,150))]);
         if(R()<.8)route(Math.round(di.down)-jit(140,190),[mk(0,jit(90,130))]);}
       else{const dep=Math.max(170,Math.round(di.up)-jit(20,60));route(dep,[mk(0,Math.max(240,Math.min(840,Math.round(di.down)-dep-jit(30,90))))]);}}}
+  else if(portA){
+    const gg=SM.gates[Math.floor(hsh(p.hem+"|"+p.nr+"|g")*SM.gates.length)],sd=hsh(p.hem+"|"+p.nr+"|s")<.5?-1:1,r3=hsh(p.hem+"|"+p.nr+"|sh"),
+     pos={x:gg.x+gg.tx*sd*4,y:gg.y+gg.ty*sd*4,hus:null,d:hd,post:true},dp=r3<.34?jit(330,380):r3<.67?jit(810,860):jit(1290,1340);
+    route(dp,[{pos,dwell:jit(470,500),vis:true,tag:"post",walk:"post"}]);}
+  else if(murA){
+    const k0=Math.floor(hsh(p.hem+"|"+p.nr+"|m")*SM.P.length),P0=SM.P[k0],span=Math.min(P0.len,520),f0=hsh(p.hem+"|"+p.nr+"|m2")*(P0.len-span),
+     fw=subPoly(P0,f0,f0+span),bw=revPoly(fw),A={x:fw.pts[0][0],y:fw.pts[0][1],hus:null,d:hd},B2={x:fw.pts[fw.pts.length-1][0],y:fw.pts[fw.pts.length-1][1],hus:null,d:hd},
+     r3=hsh(p.hem+"|"+p.nr+"|sh"),dep=r3<.34?jit(330,380):r3<.67?jit(810,860):jit(1290,1340),end=dep+jit(470,500),dur=Math.max(4,fw.len/55);
+    stay(0,dep,home,false,"hemma");let t=walk(dep,home,A,"post"),at=0;
+    while(t+dur<end&&segs.length<150){const P1=at?bw:fw,a1=at?B2:A,b1=at?A:B2;segs.push({t0:t,t1:t+dur,k:1,a:a1,b:b1,tag:"patrull",_p:P1,sub:"patrullerar stadsmuren"});t+=dur;const w=jit(1,4);stay(t,t+w,b1,true,"patrull");t+=w;at=1-at;}
+    t=walk(t,at?B2:A,home,"hem");cur=t;}
   else if(patrullA){
-    const d=(ar&&ar.d!=null)?ar.d:hd,B=CACHE[d].bygg,g=Math.floor(Rs()*8),RP=mkRng(CITY.namn+"|ptr|"+d+"|"+g),wp=[];
-    for(let k=0;k<5;k++){const b=B[Math.floor(RP()*B.length)];wp.push({x:b.x,y:b.y,hus:null,d});}
+    const d=patrolD(ar&&ar.d!=null?ar.d:hd,Rs),B=CACHE[d].bygg,g=Math.floor(Rs()*8),RP=mkRng(CITY.namn+"|ptr|"+d+"|"+g),wp=[],GN=gatuNoder(d);
+    for(let k=0;k<5;k++){if(GN.length>=6){const q=GN[Math.floor(RP()*GN.length)];wp.push({x:q[0],y:q[1],hus:null,d});}else{const b=B[Math.floor(RP()*B.length)];wp.push({x:b.x,y:b.y,hus:null,d});}}
     const natt=/nattväktare/.test(yl)||Rs()<.3,kv=!natt&&Rs()<.4,dep=natt?jit(1230,1290):kv?jit(1000,1060):jit(330,390),len=natt?jit(480,540):jit(600,660);
     stay(0,dep,home,false,"hemma");let t=dep,pos=home,ix=Math.floor(Rs()*wp.length);const end=dep+len;
     t=walk(t,pos,wp[ix],"patrull");pos=wp[ix];
@@ -202,22 +228,22 @@ const TORGV=["kryddor","tyger","krukor","skor","verktyg","smycken","fisk","bröd
 // ---------- bönder: riktiga invånare på gårdar (kat "jord") ----------
 function dyn(p,seg,T){return seg;}
 // ---------- position ----------
-let budget=0;
+let budget=0,DEADL=0;
 function posBas(p,t,dag){dag=dag||S.dag;let pl=plan(p,dag),T=t;
   const pv=plan(p,dag-1);if(pv.spill>1440&&t+1440<pv.spill){pl=pv;T=t+1440;}
   for(const s of pl.segs){if(T>=s.t0&&T<s.t1){
     if(s.k===0)return{x:s.a.x,y:s.a.y,vis:s.vis,tag:s.tag,seg:s,walk:false};
-    const f=(T-s.t0)/(s.t1-s.t0);let P=s._p;if(P===undefined){if(budget>0||!GR.ok){budget--;try{P=stig(s.a.x,s.a.y,s.b.x,s.b.y);}catch(e){P=null;}s._p=P;}else P=false;}
+    const f=(T-s.t0)/(s.t1-s.t0);let P=s._p;if(P===undefined){if(performance.now()<DEADL||!GR.ok){try{P=stig(s.a.x,s.a.y,s.b.x,s.b.y);}catch(e){P=null;}s._p=P;}else P=false;}
+    if(P===false)return{x:s.a.x,y:s.a.y,vis:false,tag:s.tag,seg:s,walk:true,tagW:s.tag};
     let q=P?along(P,f):null;if(!q)q=[s.a.x+(s.b.x-s.a.x)*f,s.a.y+(s.b.y-s.a.y)*f];return{x:q[0],y:q[1],vis:true,tag:s.walk||s.tag,seg:s,walk:true,tagW:s.tag};}}
   return null;}
-function statusText(p,r){if(!r)return"–";if(r.evtxt)return r.evtxt;const T=S.min;const nm=id=>id?husNamn(id):"";
-  if(r.walk){const s=r.seg;const m={patrull:"patrullerar som vakt",fest:"på väg till festen på torget",bonde:"på väg in till torget",bondehem:"på väg hem från torget",tempel:"på väg till templet",marknad:"på väg till marknaden",jobb:"på väg till jobbet",hem:"på väg hem",krog:"på väg till krogen",ärende:"ute på ärende",leker:"på väg ut för att leka",fiske:"på väg till kajen"};return (m[s.tag]||"på väg")+(s.b&&s.b.hus&&s.tag!=="hem"?" – "+nm(s.b.hus):"");}
+function statusText(p,r){if(!r)return"–";if(r.evtxt)return r.evtxt;if(r.seg&&r.seg.sub)return r.seg.sub;const T=S.min;const nm=id=>id?husNamn(id):"";
+  if(r.walk){const s=r.seg;const m={post:"på väg till sin post vid stadsporten",patrull:"patrullerar som vakt",fest:"på väg till festen på torget",bonde:"på väg in till torget",bondehem:"på väg hem från torget",tempel:"på väg till templet",marknad:"på väg till marknaden",jobb:"på väg till jobbet",hem:"på väg hem",krog:"på väg till krogen",ärende:"ute på ärende",leker:"på väg ut för att leka",fiske:"på väg till kajen"};return (m[s.tag]||"på väg")+(s.b&&s.b.hus&&s.tag!=="hem"?" – "+nm(s.b.hus):"");}
   const s=r.seg;if(s.tag==="hemma"){const n=T<330||T>=1320;return n?"sover hemma":"är hemma";}
-  if(s.tag==="patrull")return "patrullerar som vakt";if(s.tag==="fest")return "firar på torget";if(s.tag==="jobb")return s.a.gard?"arbetar ute på åkrarna":s.a.torg?"står på torget och säljer"+(s.a.prod?" "+s.a.prod:""):"jobbar"+(s.a.hus?" – "+nm(s.a.hus):" utomhus");if(s.tag==="fiske")return "är ute på sjön och fiskar";if(s.tag==="krog")return "sitter på "+nm(s.a.hus);if(s.tag==="ärende")return "handlar – "+nm(s.a.hus);if(s.tag==="leker")return "leker utomhus";if(s.tag==="tempel")return "är i "+nm(s.a.hus);if(s.tag==="marknad")return s.a.torg?"handlar på torget":"handlar i "+nm(s.a.hus);return s.tag;}
+  if(s.tag==="post")return "vaktar stadsporten";if(s.tag==="patrull")return "patrullerar som vakt";if(s.tag==="fest")return "firar på torget";if(s.tag==="jobb")return s.a.gard?"arbetar ute på åkrarna":s.a.torg?"står på torget och säljer"+(s.a.prod?" "+s.a.prod:""):"jobbar"+(s.a.hus?" – "+nm(s.a.hus):" utomhus");if(s.tag==="fiske")return "är ute på sjön och fiskar";if(s.tag==="krog")return "sitter på "+nm(s.a.hus);if(s.tag==="ärende")return "handlar – "+nm(s.a.hus);if(s.tag==="leker")return "leker utomhus";if(s.tag==="tempel")return "är i "+nm(s.a.hus);if(s.tag==="marknad")return s.a.torg?"handlar på torget":"handlar i "+nm(s.a.hus);return s.tag;}
 window.persNu=p=>{try{if(!KLAR)return"";return statusText(p,posNu(p,S.min));}catch(e){return"";}};
 
 // ---------- händelser (DM-styrda) ----------
-function hsh(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return((h>>>0)%100000)/100000;}
 function posNu(p,t,dag){dag=dag||S.dag;const r=posBas(p,t,dag);if(!r||!r.vis||!ST.handelser.length)return r;
  const tot=(dag-1)*1440+t;
  for(const e of ST.handelser){if(tot<e.t0||tot>=e.t0+e.dur)continue;const ty=typDef(e.typ);if(!ty)continue;
@@ -285,7 +311,7 @@ function byggBYD(){BYD=LAY.D.map(()=>[]);for(const id in HUSH){const x=IDX[id];H
 function urval(){const T=S.min,m=60;LIST=[];if(!S.visa||V[2]>1500||!KLAR)return;if(!BYD)byggBYD();
   const vx0=V[0]-m,vy0=V[1]-m,vx1=V[0]+V[2]+m,vy1=V[1]+V[3]+m;const all=[];
   LAY.D.forEach((d,di)=>{const b=distBB[di];if(b[2]<vx0||b[0]>vx1||b[3]<vy0||b[1]>vy1)return;for(const p of BYD[di])all.push(p);});
-  budget=40;const seen=new Set(),out=[];
+  DEADL=performance.now()+12;const seen=new Set(),out=[];
   for(const p of all){if(seen.has(p))continue;seen.add(p);const r=posNu(p,T);if(!r||!r.vis)continue;if(r.x<vx0||r.x>vx1||r.y<vy0||r.y>vy1)continue;out.push({p,r});}
   if(out.length>2200){const k=Math.ceil(out.length/2200);LIST=out.filter((o,i)=>(i%k)===0);}else LIST=out;
   const c=ensureGrp();if(!c)return;
@@ -304,9 +330,9 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.25,(now-(fr
   natt.setAttribute("x",V[0]);natt.setAttribute("y",V[1]);natt.setAttribute("width",V[2]);natt.setAttribute("height",V[3]);natt.setAttribute("opacity",(S.visa||true)?nattOp(S.min).toFixed(3):"0");
   if(urvalNu||vk!==lastV||now-lastUrval>(S.fart>0?300:900)){urvalNu=false;lastV=vk;lastUrval=now;try{urval();}catch(e){console.error(e);}}
   if(stor)return;
-  const rr=Math.max(1.3,Math.min(6,V[2]*0.0035));budget=25;
+  const rr=Math.max(1.3,Math.min(6,V[2]*0.0035));DEADL=performance.now()+5;
   for(let i=0;i<LIST.length;i++){const o=LIST[i],r=posNu(o.p,S.min);const e=pool[i],st=pool2[i];if(!r||!r.vis){e.style.display="none";st.style.display="none";continue;}
-    o.r=r;if(r.tag==="patrull"){e.style.display="none";st.style.display="";st.setAttribute("transform",`translate(${r.x.toFixed(1)} ${r.y.toFixed(1)}) scale(${(rr*2.1).toFixed(2)})`);continue;}
+    o.r=r;if(r.tag==="patrull"||r.tag==="post"){e.style.display="none";st.style.display="";st.setAttribute("transform",`translate(${r.x.toFixed(1)} ${r.y.toFixed(1)}) scale(${(rr*2.1).toFixed(2)})`);continue;}
     st.style.display="none";e.style.display="";e.setAttribute("cx",r.x.toFixed(1));e.setAttribute("cy",r.y.toFixed(1));e.setAttribute("r",rr.toFixed(2));e.setAttribute("stroke-width",(rr*0.35).toFixed(2));e.style.fill=FARG[r.tag]||"#555";}
   document.querySelectorAll("#bygg .nu").forEach(sp2=>{const h=HUSH[sp2.dataset.hem],pp=h&&h[+sp2.dataset.nr];if(pp)sp2.textContent=statusText(pp,posNu(pp,S.min));});
   if(now-lastSave>3000){lastSave=now;try{localStorage.setItem(TIDK,JSON.stringify({min:S.min,dag:S.dag,d0:S.d0,w0:S.w0,ar0:S.ar0}));}catch(e){}}}
@@ -348,7 +374,8 @@ let VP=null,vpT=0;
 window.valdPers=p=>{if(!p||!p.hem||!HUSH[p.hem])return;VP=p;let bx=document.getElementById("valdp");
   if(!bx){bx=document.createElement("div");bx.className="box";bx.id="valdp";bx.style.cssText="position:sticky;top:0;z-index:6;border:1px solid #6a8;background:#2f3d36";const by=document.getElementById("bygg");if(!by)return;by.insertAdjacentElement("beforebegin",bx);}
   const o=persOvr(p.hem,p.nr),ar=p.arbete&&p.arbete.hus&&p.arbete.hus!==p.hem?p.arbete:null;
-  bx.innerHTML=`<b>👤 ${persNamn(p,o)}</b>, ${p.yrke}<br><small class="vpst"></small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="sec sm" data-a="var">📍 Var är personen</button><button class="sec sm" data-a="folj">${FOLLOW&&FOLLOW.p===p?"Sluta följa":"Följ"}</button><button class="sec sm" data-a="hem">🏠 Bostaden</button><button class="sec sm" data-a="arb"${ar?"":" disabled"} title="${ar?"":"Personen har ingen särskild arbetsplats (jobbar hemma, utomhus eller är barn/pensionär)"}">🏢 Arbetsplatsen</button><button class="sec sm" data-a="x">✕</button></div>`;
+  let vh="";try{if(window.VAROR){if(p.kat==="jord"&&window.gardsTyp)vh=VAROR.gard(gardsTyp(p.hem).varor,p.hem);else{const sg=plan(p,S.dag).segs.find(s=>s.a&&s.a.prod);if(sg)vh=VAROR.torg(sg.a.prod,sg.a.d,p.hem+"|"+p.nr);}}}catch(e){}
+  bx.innerHTML=`<b>👤 ${persNamn(p,o)}</b>, ${p.yrke}<br><small class="vpst"></small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="sec sm" data-a="var">📍 Var är personen</button><button class="sec sm" data-a="folj">${FOLLOW&&FOLLOW.p===p?"Sluta följa":"Följ"}</button><button class="sec sm" data-a="hem">🏠 Bostaden</button><button class="sec sm" data-a="arb"${ar?"":" disabled"} title="${ar?"":"Personen har ingen särskild arbetsplats (jobbar hemma, utomhus eller är barn/pensionär)"}">🏢 Arbetsplatsen</button><button class="sec sm" data-a="x">✕</button></div><div id="vp_varor">${vh}</div>`;
   bx.querySelectorAll("button").forEach(bt=>bt.onclick=()=>{const a=bt.dataset.a;
     if(a==="var")visaPers(p,false);
     else if(a==="folj"){visaPers(p,true,bt);}

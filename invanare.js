@@ -30,6 +30,7 @@ function markera(){document.querySelectorAll("#det .dg").forEach(g=>{const di=+g
 function valjBygg(di,i,el){if(!KLAR){try{allaStegSynk();}catch(e){console.error(e);}}const b=CACHE[di].bygg[i],id=idLista(di)[i],n=NOTER[id]&&!NOTER[id].raderad?NOTER[id]:null;SELB={di,i,id};
   const box=document.getElementById("bygg");box.style.display="";
   box.innerHTML=`<h3>${esc(n&&n.namn||husNamn(id))}</h3><small>${b.typ==="Gård"?esc(gardsTyp(id).namn)+" – säljer "+esc(varorText(gardsTyp(id).varor)):esc(b.typ)} · ${b.vaningar} vån · ${b.yta_per_vaning} m² per våning · ${esc(LAY.D[di].namn)}</small><br><button class="sec sm" id="b_hus">🏠 Zooma till huset på kartan</button>
+  ${window.VAROR?(b.typ==="Gård"?VAROR.gard(gardsTyp(id).varor,id):VAROR.html(b,di,id)):""}
   <label><small>Eget namn (t.ex. Bagarn Olles hus)</small><input type="text" id="b_namn" placeholder="${esc(NAMN[id]||b.namn)}"></label>
   <label><small>Boende / ägare</small><input type="text" id="b_boende"></label>
   <label><small>Anteckning</small><textarea id="b_notis"></textarea></label>
