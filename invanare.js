@@ -185,7 +185,7 @@ function visaBoende(di,i,id){if(!KLAR){const st=document.getElementById("syn");i
   let sl=[];try{sl=slaktLista(di,i,id);}catch(e){console.error(e);}
   let h=`<hr style="border:0;border-top:1px solid #55524a"><b>Boende (${H.length})</b>`;
   H.forEach(p=>{const o=persOvr(id,p.nr),s=effStat(p,o);h+=`<details class="pers" data-nr="${p.nr}"><summary>${rubrik(p,o)}</summary><div class="sbw">${statHtml(p,o)}</div>
-   <div class="bsw">${beskrivHtml(p,o)}</div><div class="arb"><small>Arbete: ${arbeteHtml(p)}</small></div>${p.fodd?`<small>Född ${esc(p.fodd)}.</small><br>`:""}<small>Drag: ${esc(p.drag)}.<br>Krok: ${esc(p.krok)}.</small>
+   <div class="vp"><button class="sec sm vp_vis">📍 Visa var personen är nu</button> <button class="sec sm vp_fol">Följ personen</button></div><div class="bsw">${beskrivHtml(p,o)}</div><div class="arb"><small>Arbete: ${arbeteHtml(p)}</small></div>${p.fodd?`<small>Född ${esc(p.fodd)}.</small><br>`:""}<small>Drag: ${esc(p.drag)}.<br>Krok: ${esc(p.krok)}.</small>
    <input type="text" class="p_namn" placeholder="Eget namn (annars ${esc(p.fornamn)})" value="${esc(o&&o.namn||"")}"><input type="text" class="p_yrke" placeholder="Eget yrke (annars ${esc(p.yrke)})" value="${esc(o&&o.yrke||"")}"><textarea class="p_notis" style="height:56px" placeholder="Anteckning om personen">${esc(o&&o.notis||"")}</textarea>
    <details class="sted"><summary>Ändra stats</summary><div class="sg">
    <label>Ras<select class="v_ras">${Object.keys(RASER).map(r=>`<option${r===s.ras?" selected":""}>${r}</option>`).join("")}</select></label><label>Ålder<input type="number" class="v_alder" value="${s.realAlder}"></label>
@@ -198,6 +198,7 @@ function visaBoende(di,i,id){if(!KLAR){const st=document.getElementById("syn");i
   box.insertAdjacentHTML("beforeend",h);bindArb(box);
   box.querySelectorAll(".nl.sl").forEach(e=>e.onclick=()=>gaTillPers(sl[+e.dataset.k]));
   box.querySelectorAll("details.pers").forEach(d=>{const nr=+d.dataset.nr,p=H[nr],k="P|"+id+"|"+nr,gen=effStat(p,null);
+    {const bv=d.querySelector(".vp_vis"),bf=d.querySelector(".vp_fol");if(bv)bv.onclick=ev=>{ev.preventDefault();if(window.visaPers)visaPers(p,false);};if(bf)bf.onclick=ev=>{ev.preventDefault();if(window.visaPers)visaPers(p,true,bf);};}
     const lasOv=()=>{const g=c=>d.querySelector(".v_"+c).value,ov={};
       if(g("ras")!==p.ras)ov.ras=g("ras");if(g("alder")!==""&&+g("alder")!==gen.realAlder)ov.alder=+g("alder");
       AB.forEach(a=>{if(g(a)!==""&&+g(a)!==gen.st[a])ov[a]=+g(a);});
