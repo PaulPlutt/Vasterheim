@@ -188,7 +188,8 @@ function skapa(K){
   else return null;
 
   const blockCell=(c,ctr)=>{for(const z of zon){if(!z.block)continue;if(inPoly(ctr,z.poly))return z;let n=0;for(const p of c)if(inPoly(p,z.poly))n++;if(n>=3)return z;}return null;};
-  return{zon,fast,vagar,trad,segs,skip,pc,pcR,svg,blockCell,minD:typ==="palats"?RING+60:0,band:typ==="palats"?{O:K.O,r0:RING-6,r1:RING+34}:null};
+  const zoneHit=(P)=>{for(const z of zon){if(!z.block)continue;for(const p of P)if(inPoly(p,z.poly))return true;for(const p of z.poly)if(inPoly(p,P))return true;}return false;};
+  return{zon,fast,vagar,trad,segs,skip,pc,pcR,svg,blockCell,zoneHit,minD:typ==="palats"?RING+60:0,band:typ==="palats"?{O:K.O,r0:RING-6,r1:RING+34}:null};
 }
 window.KARNA={RING,skapa};
 })();

@@ -273,7 +273,7 @@ function generera(spec,att,skip){
   if(KA){for(const f of KA.fast)bygg.push(Object.assign({},f));
     const fp=KA.fast.map(f=>f.polygon),hit=b=>fp.some(q=>b.polygon.some(p=>inPoly(p,q))||q.some(p=>inPoly(p,b.polygon))||inPoly([b.x,b.y],q));
     const BD=KA.band,inB=p=>{if(!BD)return false;const r=Math.hypot(p[0]-BD.O[0],p[1]-BD.O[1]);return r>BD.r0&&r<BD.r1;};
-    for(let i=bygg.length-1;i>=0;i--){const b=bygg[i];if(b.fast||isCiv(b))continue;if(hit(b)||inB([b.x,b.y])||b.polygon.some(inB)){verge.push(b.polygon);bygg.splice(i,1);}}}
+    for(let i=bygg.length-1;i>=0;i--){const b=bygg[i];if(b.fast||isCiv(b))continue;if(hit(b)||inB([b.x,b.y])||b.polygon.some(inB)||KA.zoneHit(b.polygon)){verge.push(b.polygon);bygg.splice(i,1);}}}
   const varn=[];let poang=1;tagna.forEach(t=>varn.push(t));
   {const bost=bygg.filter(b=>b.typ==="Bostad").length;const rH=D?1:Math.min(1,bost/hus);if(rH<0.95)varn.push("Bara "+bost+" av "+hus+" bostadshus fick plats");
    const need=["Värdshus","Stadshus","Religiös"].concat(inv>300?["Taverna"]:[]);const rS=need.filter(t=>bygg.some(b=>b.typ===t)).length/need.length;if(rS<1)varn.push("Någon viktig byggnad (värdshus, rådhus, kapell) fick inte plats");
