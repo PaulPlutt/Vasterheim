@@ -1343,6 +1343,9 @@
             let content = `<div style="color:white;"><b style="color:#2ecc71; font-size:1.2em;">${m.name}</b>${carousel}<div class="stat-grid"><div class="stat-item"><b>Pop</b>${m.pop||'-'}</div><div class="stat-item"><b>Ledare</b>${m.pol||'-'}</div><div class="stat-item"><b>Resurs</b>${m.res||'-'}</div><div class="stat-item"><b>Fara</b>${m.danger||'-'}</div><div class="stat-item" style="grid-column:span 2"><b>Profiler</b>${m.leaders||'-'}</div><div class="stat-item" style="grid-column:span 2"><b>Bekanta</b>${m.allies||'-'}</div></div><p class="popup-desc">${m.desc||''}</p>`;
             if (['gold','blue','green'].includes(m.type)) {
                 content += `<button class="npc-gen-btn" style="width:100%; margin-top:8px; padding:8px; background:#2a4d53;" onclick="openCityMap('${m.name.replace(/'/g,"\\'")}')">🏙️ Öppna stadskarta</button>`;
+                if (["Sastron"].includes(m.name)) {
+                    content += `<a href="storstad.html?stad=${encodeURIComponent(m.name)}" style="display:block;text-align:center;text-decoration:none;color:white;width:100%;box-sizing:border-box;margin-top:8px;padding:8px;background:#7a4d1a;border-radius:6px;font-weight:bold">🏛️ Gå in i staden (stadsbild)</a>`;
+                }
             }
             if(isDM) {
                 content += `<div class="dm-info-box"><b>DM INFO:</b> ${m.secret||''}</div><div class="popup-controls"><button class="btn-edit" onclick="prepareEdit(${i})">ÄNDRA</button><button class="btn-delete" onclick="deletePoint(${i})">RADERA</button></div>`;
