@@ -5,13 +5,13 @@ const TIDK="vh_tid_"+(window.STADSNAMN||"stad");
 const S={min:420,dag:1,fart:0,dir:1,visa:true};
 try{const j=JSON.parse(localStorage.getItem(TIDK)||"null");if(j&&typeof j.min==="number"){S.min=j.min;S.dag=j.dag||1;}}catch(e){}
 const hh=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");};
-const FARTER=[["1 min/s",1],["5 min/s",5],["20 min/s",20],["1 tim/s",60]];
+const FARTER=[["0,25 min/s (långsamt)",.25],["0,5 min/s",.5],["1 min/s",1],["2 min/s",2],["5 min/s",5],["20 min/s",20],["1 tim/s",60]];
 // ---------- UI ----------
 const sp=document.getElementById("sparat");
 if(sp){sp.insertAdjacentHTML("beforebegin",`<div class="box" id="klocka"><h3>Klocka</h3>
  <div style="display:flex;align-items:baseline;gap:10px"><span id="kl_tid" style="font:600 28px system-ui">07:00</span><small id="kl_dag">Dag 1</small></div>
  <input type="range" id="kl_sl" min="0" max="1439" step="1" style="width:100%">
- <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0"><button class="sm" id="kl_play">▶ Starta</button><select id="kl_fart" style="background:#26241f;color:#eee;border:1px solid #666;border-radius:6px;padding:5px">${FARTER.map((f,i)=>`<option value="${f[1]}"${i===1?" selected":""}>${f[0]}</option>`).join("")}</select>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0"><button class="sm" id="kl_play">▶ Starta</button><select id="kl_fart" style="background:#26241f;color:#eee;border:1px solid #666;border-radius:6px;padding:5px">${FARTER.map((f,i)=>`<option value="${f[1]}"${i===2?" selected":""}>${f[0]}</option>`).join("")}</select>
  <label style="font-size:13px"><input type="checkbox" id="kl_back"> baklänges</label></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sec sm" data-h="-60">−1 tim</button><button class="sec sm" data-h="60">+1 tim</button><button class="sec sm" data-set="360">06:00</button><button class="sec sm" data-set="720">12:00</button><button class="sec sm" data-set="1080">18:00</button><button class="sec sm" data-set="1380">23:00</button></div>
  <label style="font-size:13px;display:block;margin-top:4px"><input type="checkbox" id="kl_vis" checked> Visa människor (zooma in)</label>
@@ -123,8 +123,8 @@ function urval(){const T=S.min,m=60;LIST=[];if(!S.visa||V[2]>1500||!KLAR)return;
   for(const p of all){if(seen.has(p))continue;seen.add(p);const r=posNu(p,T);if(!r||!r.vis)continue;if(r.x<vx0||r.x>vx1||r.y<vy0||r.y>vy1)continue;out.push({p,r});}
   if(out.length>2200){const k=Math.ceil(out.length/2200);LIST=out.filter((o,i)=>(i%k)===0);}else LIST=out;
   const c=ensureGrp();if(!c)return;
-  while(pool.length<LIST.length){const e=document.createElementNS(NS,"circle");e.setAttribute("class","fp");e.setAttribute("stroke","#fff");e.appendChild(document.createElementNS(NS,"title"));c.appendChild(e);pool.push(e);}
-  LIST.forEach((o,i)=>{const e=pool[i];e.dataset.k=i;e.style.display="";e.style.fill=FARG[o.r.tag]||"#555";e.style.stroke="#fff";e.firstChild.textContent=persNamn(o.p,persOvr(o.p.hem,o.p.nr))+", "+o.p.yrke+" – "+statusText(o.p,o.r);});
+  while(pool.length<LIST.length){const e=document.createElementNS(NS,"circle");e.setAttribute("class","fp");e.style.cursor="pointer";e.setAttribute("stroke","#fff");e.appendChild(document.createElementNS(NS,"title"));c.appendChild(e);pool.push(e);}
+  LIST.forEach((o,i)=>{const e=pool[i];e._o=o;e.dataset.k=i;e.style.display="";e.style.fill=FARG[o.r.tag]||"#555";e.style.stroke="#fff";e.firstChild.textContent=persNamn(o.p,persOvr(o.p.hem,o.p.nr))+", "+o.p.yrke+" – "+statusText(o.p,o.r);});
   for(let i=LIST.length;i<pool.length;i++)pool[i].style.display="none";}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.25,(now-(frame.l||now))/1000);frame.l=now;
   if(S.fart>0){S.min+=S.dir*S.fart*dt;if(S.min>=1440){S.min-=1440;S.dag++;}if(S.min<0){S.min+=1440;S.dag=Math.max(1,S.dag-1);}}
@@ -141,9 +141,16 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.25,(now-(fr
   for(let i=0;i<LIST.length;i++){const o=LIST[i],r=posNu(o.p,S.min);const e=pool[i];if(!r||!r.vis){e.style.display="none";continue;}e.style.display="";e.setAttribute("cx",r.x.toFixed(1));e.setAttribute("cy",r.y.toFixed(1));e.setAttribute("r",rr.toFixed(2));e.setAttribute("stroke-width",(rr*0.35).toFixed(2));o.r=r;}
   document.querySelectorAll("#bygg .nu").forEach(sp2=>{const h=HUSH[sp2.dataset.hem],pp=h&&h[+sp2.dataset.nr];if(pp)sp2.textContent=statusText(pp,posNu(pp,S.min));});
   if(now-lastSave>3000){lastSave=now;try{localStorage.setItem(TIDK,JSON.stringify({min:S.min,dag:S.dag}));}catch(e){}}}
-window.klickFolk=e=>{const o=LIST[+e.dataset.k];if(!o)return;const p=o.p,x=IDX[p.hem],b=CACHE[x.d].bygg[x.i],el=document.querySelector(`#det .dg[data-d="${x.d}"] .bh[data-i="${x.i}"]`);
-  if(el){document.querySelectorAll(".bh.sel").forEach(q=>q.classList.remove("sel"));el.classList.add("sel");valj(x.d);valjBygg(x.d,x.i,el);const dd=document.querySelector(`#bygg details.pers[data-nr="${p.nr}"]`);if(dd){dd.open=true;dd.scrollIntoView({block:"nearest"});}}
-  else gaTillPers({dist:LAY.D[x.d].id,x:b.x,y:b.y,hus:p.hem,nr:p.nr});};
+let KL_O=null;{const kw=document.getElementById("kartw");if(kw)kw.addEventListener("pointerdown",ev=>{const t=ev.target;KL_O=t&&t.classList&&t.classList.contains("fp")?t._o:null;},true);}
+window.klickFolk=e=>{const o=KL_O||e._o;if(!o)return;const p=o.p,x=IDX[p.hem],b=CACHE[x.d].bygg[x.i];
+  const el=document.querySelector(`#det .dg[data-d="${x.d}"] .bh[data-i="${x.i}"]`);
+  document.querySelectorAll(".bh.sel").forEach(q=>q.classList.remove("sel"));if(el)el.classList.add("sel");
+  valjBygg(x.d,x.i,el);
+  const box=document.getElementById("bygg");
+  const bt=document.createElement("button");bt.className="sec sm";bt.textContent="Zooma till huset på kartan";bt.style.marginBottom="6px";bt.onclick=()=>gaTillPers({dist:LAY.D[x.d].id,x:b.x,y:b.y,hus:p.hem,nr:p.nr});
+  box.insertBefore(bt,box.firstChild);
+  const dd=box.querySelector(`details.pers[data-nr="${p.nr}"]`);if(dd){dd.open=true;}
+  const sida=document.getElementById("sida");if(sida)sida.scrollTop=Math.max(0,box.offsetTop-sida.offsetTop-8);};
 window.KLOCKA={S,plan,posNu,stig,byggGraf,GR,urval,hh};
 requestAnimationFrame(frame);
 })();

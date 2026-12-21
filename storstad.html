@@ -8,6 +8,7 @@ main{display:flex;flex-wrap:wrap;gap:12px;padding:12px}
 #kartw{flex:3 1 560px;min-width:0;position:relative;background:#e4e8b4;border-radius:8px;overflow:hidden;touch-action:none;cursor:grab}
 #kartw svg{width:100%;height:auto;display:block}
 #sida{flex:1 1 300px;max-width:440px}
+@media(min-width:900px){main{align-items:flex-start}#kartw{position:sticky;top:12px}#sida{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;padding-right:4px}}
 .box{background:#3a3833;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:14px;line-height:1.5}
 .box h3{margin:0 0 6px;font-size:16px}
 button{padding:9px 14px;border:0;border-radius:8px;background:#b5472f;color:#fff;font-size:15px;cursor:pointer;margin:4px 6px 0 0}button.sec{background:#55524a}
