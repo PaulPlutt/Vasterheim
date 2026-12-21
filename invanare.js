@@ -29,11 +29,12 @@ function markera(){document.querySelectorAll("#det .dg").forEach(g=>{const di=+g
   if(SELB){const g=document.querySelector(`#det .dg[data-d="${SELB.di}"] .bh[data-i="${SELB.i}"]`);if(g)g.classList.add("sel");}}
 function valjBygg(di,i,el){if(!KLAR){try{allaStegSynk();}catch(e){console.error(e);}}const b=CACHE[di].bygg[i],id=idLista(di)[i],n=NOTER[id]&&!NOTER[id].raderad?NOTER[id]:null;SELB={di,i,id};
   const box=document.getElementById("bygg");box.style.display="";
-  box.innerHTML=`<h3>${esc(n&&n.namn||husNamn(id))}</h3><small>${esc(b.typ)} · ${b.vaningar} vån · ${b.yta_per_vaning} m² per våning · ${esc(LAY.D[di].namn)}</small>
+  box.innerHTML=`<h3>${esc(n&&n.namn||husNamn(id))}</h3><small>${b.typ==="Gård"?esc(gardsTyp(id).namn)+" – säljer "+esc(varorText(gardsTyp(id).varor)):esc(b.typ)} · ${b.vaningar} vån · ${b.yta_per_vaning} m² per våning · ${esc(LAY.D[di].namn)}</small><br><button class="sec sm" id="b_hus">🏠 Zooma till huset på kartan</button>
   <label><small>Eget namn (t.ex. Bagarn Olles hus)</small><input type="text" id="b_namn" placeholder="${esc(NAMN[id]||b.namn)}"></label>
   <label><small>Boende / ägare</small><input type="text" id="b_boende"></label>
   <label><small>Anteckning</small><textarea id="b_notis"></textarea></label>
   <small id="b_id" style="user-select:all">ID: ${esc(id)}</small><br><button class="sec sm" id="b_bort">Ta bort anteckning</button>`;
+  {const bh=document.getElementById("b_hus");if(bh)bh.onclick=tillHuset;}
   if(n){document.getElementById("b_namn").value=n.namn||"";document.getElementById("b_boende").value=n.boende||"";document.getElementById("b_notis").value=n.notis||"";}
   const ev=()=>{const v=k=>document.getElementById(k).value.trim();const namn=v("b_namn"),boende=v("b_boende"),notis=v("b_notis");
     const bb=CACHE[di].bygg[i];
@@ -111,6 +112,9 @@ function hushallsStorlek(R,b,dt){const typ=b.typ;
   if(typ==="Lager")return R()<0.55?0:1+Math.floor(R()*2);
   if(typ==="Övrigt")return 1+Math.floor(R()*3);
   return 0;}
+const GARDSTYP=[["kobonde","Mjölkgård",["mjölk","smör","ost","kött"],5],["grönsaksbonde","Grönsaksgård",["kål","lök","rotfrukter","grönsaker"],4],["hästbonde","Hästgård",["hästar","hö","havre"],2],["fårbonde","Fårgård",["ull","lamm","fårost"],3],["spannmålsbonde","Spannmålsgård",["säd","mjöl","halm"],6],["grisbonde","Grisgård",["fläsk","korv","grisar"],2],["fjäderfäbonde","Hönsgård",["ägg","höns","gäss"],3],["biodlare","Bigård",["honung","vax"],1],["fruktodlare","Fruktgård",["äpplen","päron","bär"],2],["skogsbonde","Skogsgård",["ved","kol","timmer"],2]];
+function gardsTyp(id){let h=0;const q=String(id)+"|gt";for(let i=0;i<q.length;i++)h=(h*31+q.charCodeAt(i))>>>0;h=(h^(h>>>13))>>>0;h=Math.imul(h,0x5bd1e995)>>>0;let t=0;GARDSTYP.forEach(g=>t+=g[3]);let r=(h%1000)/1000*t;for(const g of GARDSTYP){if((r-=g[3])<0)return{yrke:g[0],namn:g[1],varor:g[2]};}return{yrke:"spannmålsbonde",namn:"Spannmålsgård",varor:["säd","mjöl","halm"]};}
+function varorText(v){return v.length<2?v.join(""):v.slice(0,-1).join(", ")+" och "+v[v.length-1];}
 function skapaHushall(di,i,id){const b=CACHE[di].bygg[i],dt=LAY.D[di].typ,R=mkRng(CITY.namn+"|inv|"+id),N=hushallsStorlek(R,b,dt);if(!N)return[];
   const erk=dt==="palats"||dt==="adel"||dt==="katedral"||dt==="akademi",jobbTab=YRKE_TAB[dt]||YRKE_TAB.borgare;
   const nyckel=Object.keys(YRKE_HUS).find(k=>b.namn.indexOf(k)===0),yrkeHus=nyckel?YRKE_HUS[nyckel]:null;
@@ -121,10 +125,10 @@ function skapaHushall(di,i,id){const b=CACHE[di].bygg[i],dt=LAY.D[di].typ,R=mkRn
   const mk=(roll,alder,kon,yrke)=>{const k=kon==="k";const o={nr:P.length,roll,alder,kon,fornamn:unik(k),efternamn:ef,yrke,hår:val(R,UTS_H),ögon:val(R,UTS_O),kropp:val(R,UTS_B),sarkdrag:val(R,UTS_S),drag:val(R,DRAG),krok:val(R,KROK)};if(alder>60)o.hår=R()<.7?val(R,["grått hår","vitt hår","skallig"]):o.hår;P.push(o);return o;};
   const jobb=()=>dt!=="lant"&&R()<.2?viktat(R,YRKE_EXTRA):viktat(R,jobbTab);
   const huvAlder=20+Math.floor(R()*42),huvKon=R()<.5?"k":"m",ipar=N>=2&&R()<.72;
-  const huvYrke=drivs&&yrkeHus?yrkeHus:(b.typ==="Bostad"||!yrkeHus?jobb():yrkeHus);
+  const huvYrke=b.typ==="Gård"?gardsTyp(id).yrke:drivs&&yrkeHus?yrkeHus:(b.typ==="Bostad"||!yrkeHus?jobb():yrkeHus);
   mk(huvKon==="k"?"husmor":"husfar",huvAlder,huvKon,b.typ==="Vakt"?"vaktsergeant":b.typ==="Religiös"?"präst":huvYrke);
   let yngst=huvAlder;
-  if(ipar){const a=Math.max(18,huvAlder+Math.floor((R()-.5)*10));yngst=Math.min(huvAlder,a);const y=b.typ==="Gård"?"bonde":drivs?(R()<.6?"hjälper till i "+b.namn.replace(/ \d+$/,"").toLowerCase():jobb()):(huvKon==="m"&&R()<.4?"sköter hemmet":jobb());mk(huvKon==="k"?"make":"maka",a,huvKon==="k"?"m":"k",b.typ==="Religiös"?"tempelhjälpare":y);}
+  if(ipar){const a=Math.max(18,huvAlder+Math.floor((R()-.5)*10));yngst=Math.min(huvAlder,a);const y=b.typ==="Gård"?gardsTyp(id).yrke:drivs?(R()<.6?"hjälper till i "+b.namn.replace(/ \d+$/,"").toLowerCase():jobb()):(huvKon==="m"&&R()<.4?"sköter hemmet":jobb());mk(huvKon==="k"?"make":"maka",a,huvKon==="k"?"m":"k",b.typ==="Religiös"?"tempelhjälpare":y);}
   const barnMax=yngst-18;let tries=0;
   while(P.length<N&&tries++<30){const r=R();
     if(barnMax>=0&&r<.62){const a=Math.floor(R()*Math.min(30,barnMax+1)),k=R()<.5?"k":"m";mk("barn",a,k,a<7?"barn":a<13?(dt==="akademi"||dt==="katedral"?"skolbarn":"barn"):a<16?(b.typ==="Gård"?"springpojke/springflicka":yrkeHus&&drivs?"lärling hos familjen":"springpojke/springflicka"):(b.typ==="Gård"?"lantarbetare":drivs&&yrkeHus?"gesäll hos familjen":jobb()));}
@@ -185,7 +189,7 @@ function visaBoende(di,i,id){if(!KLAR){const st=document.getElementById("syn");i
   let sl=[];try{sl=slaktLista(di,i,id);}catch(e){console.error(e);}
   let h=`<hr style="border:0;border-top:1px solid #55524a"><b>Boende (${H.length})</b>`;
   H.forEach(p=>{const o=persOvr(id,p.nr),s=effStat(p,o);h+=`<details class="pers" data-nr="${p.nr}"><summary>${rubrik(p,o)}</summary><div class="sbw">${statHtml(p,o)}</div>
-   <div class="vp"><button class="sec sm vp_vis">📍 Visa var personen är nu</button> <button class="sec sm vp_fol">Följ personen</button></div><div class="bsw">${beskrivHtml(p,o)}</div><div class="arb"><small>Arbete: ${arbeteHtml(p)}</small></div>${p.fodd?`<small>Född ${esc(p.fodd)}.</small><br>`:""}<small>Drag: ${esc(p.drag)}.<br>Krok: ${esc(p.krok)}.</small>
+   <div class="vp"><button class="sec sm vp_vis">📍 Visa var personen är nu</button> <button class="sec sm vp_fol">Följ personen</button> <button class="sec sm vp_hus">🏠 Till huset</button>${p.arbete&&p.arbete.hus&&p.arbete.hus!==p.hem?` <button class="sec sm vp_arb">🏢 Till arbetsplatsen</button>`:""}</div><div class="bsw">${beskrivHtml(p,o)}</div><div class="arb"><small>Arbete: ${arbeteHtml(p)}</small></div>${p.fodd?`<small>Född ${esc(p.fodd)}.</small><br>`:""}<small>Drag: ${esc(p.drag)}.<br>Krok: ${esc(p.krok)}.</small>
    <input type="text" class="p_namn" placeholder="Eget namn (annars ${esc(p.fornamn)})" value="${esc(o&&o.namn||"")}"><input type="text" class="p_yrke" placeholder="Eget yrke (annars ${esc(p.yrke)})" value="${esc(o&&o.yrke||"")}"><textarea class="p_notis" style="height:56px" placeholder="Anteckning om personen">${esc(o&&o.notis||"")}</textarea>
    <details class="sted"><summary>Ändra stats</summary><div class="sg">
    <label>Ras<select class="v_ras">${Object.keys(RASER).map(r=>`<option${r===s.ras?" selected":""}>${r}</option>`).join("")}</select></label><label>Ålder<input type="number" class="v_alder" value="${s.realAlder}"></label>
@@ -198,7 +202,7 @@ function visaBoende(di,i,id){if(!KLAR){const st=document.getElementById("syn");i
   box.insertAdjacentHTML("beforeend",h);bindArb(box);
   box.querySelectorAll(".nl.sl").forEach(e=>e.onclick=()=>gaTillPers(sl[+e.dataset.k]));
   box.querySelectorAll("details.pers").forEach(d=>{const nr=+d.dataset.nr,p=H[nr],k="P|"+id+"|"+nr,gen=effStat(p,null);
-    {const bv=d.querySelector(".vp_vis"),bf=d.querySelector(".vp_fol");if(bv)bv.onclick=ev=>{ev.preventDefault();if(window.visaPers)visaPers(p,false);};if(bf)bf.onclick=ev=>{ev.preventDefault();if(window.visaPers)visaPers(p,true,bf);};}
+    {const ba=d.querySelector(".vp_arb");if(ba)ba.onclick=ev=>{ev.preventDefault();if(window.valdPers)valdPers(p);const a=p.arbete;if(window.stoppaFolj)stoppaFolj();gaTill({dist:LAY.D[a.d].id,x:a.x,y:a.y,id:a.hus,typ:null});};const bh=d.querySelector(".vp_hus");if(bh)bh.onclick=ev=>{ev.preventDefault();if(window.valdPers)valdPers(p);tillHuset();};const bv=d.querySelector(".vp_vis"),bf=d.querySelector(".vp_fol");if(bv)bv.onclick=ev=>{ev.preventDefault();if(window.visaPers)visaPers(p,false);};if(bf)bf.onclick=ev=>{ev.preventDefault();if(window.visaPers)visaPers(p,true,bf);};}
     const lasOv=()=>{const g=c=>d.querySelector(".v_"+c).value,ov={};
       if(g("ras")!==p.ras)ov.ras=g("ras");if(g("alder")!==""&&+g("alder")!==gen.realAlder)ov.alder=+g("alder");
       AB.forEach(a=>{if(g(a)!==""&&+g(a)!==gen.st[a])ov[a]=+g(a);});
@@ -222,15 +226,15 @@ const FILT={handel:b=>b.typ==="Handel"||/^(Bank|Marknadshall|Gillehus)/.test(b.n
  krog:b=>b.typ==="Taverna"||b.typ==="Värdshus"||/^Sjömanshem/.test(b.namn),
  vakt:b=>b.typ==="Vakt"||/^(Kasern|Fästning|Exercishall|Kejserlig vakthall|Garnisonsfängelse)/.test(b.namn),
  lager:b=>b.typ==="Lager"||/^Packhus/.test(b.namn),
- tempel:b=>b.typ==="Religiös"||/^(Katedral|Biskopspalats|Slottskyrka|Prästbostad)/.test(b.namn),
+ tempel:b=>b.typ==="Religiös"||/^(Katedral|Biskopspalats|Slottskyrka|Prästbostad|Tempel|Kloster)/.test(b.namn),
  ambete:b=>b.typ==="Stadshus"||/^(Skattekontor|Statsförvaltning|Hamnkontor|Tullhus)/.test(b.namn),
- laro:b=>/^(Universitet|Bibliotek|Hospital|Akademi|Observatorium)/.test(b.namn),
+ laro:b=>/^(Universitet|Bibliotek|Hospital|Akademi|Observatorium|Kollegium|Lasarett|Skola|Biblioteksfilial)/.test(b.namn),
  tjanst:b=>/^(Kejsarpalats|Adelspalats|Herrgård|Biskopspalats|Prästbostad|Kasern|Stall)/.test(b.namn)};
 const HANDEL_NAMN=[[/smed/,/^(Smedja|Vapensmedja)/],[/bagar/,/^Bageri/],[/slaktare/,/^Slaktare/],[/skomakare/,/^Skomakare/],[/snickare/,/^Snickare/],[/tunnbindare/,/^Tunnbindare/],[/vävare/,/^(Vävare|Vävhall)/],[/garvare/,/^(Garvare|Garveri)/],[/repslagare/,/^Repslagare/],[/bryggare|bryggeri/,/^Bryggeri/],[/skräddare/,/^Skräddare/],[/apotekare/,/^Apotek/],[/bokhandlare/,/^Bokhandel/],[/guldsmed/,/^Guldsmed/],[/tvätt/,/^Tvätteri/],[/kryddhandlare/,/^Kryddhandel/],[/handelsman/,/^Handelsbod/],[/hälare/,/^Helare/]];
 function katFor(y,dt){y=y.toLowerCase();
   if(/^(adelsman|adelsdam|adelsarvinge)/.test(y))return"hem";
   if(/^(barn|skolbarn|sköter hemmet|pensionär)/.test(y))return"hem";
-  if(/^(bonde|lantarbetare|åkerarbetare|herde)/.test(y))return"jord";
+  if(/bonde$|^(biodlare|fruktodlare|lantarbetare|åkerarbetare|herde)/.test(y))return"jord";
   if(/springpojke|springflicka/.test(y))return"fri";
   if(/kopist/.test(y))return dt==="akademi"?"laro":"tempel";
   if(/^student$|lärare|bibliotekarie|laboratorie|bokbindare|pappersmakare|instrumentmakare/.test(y))return"laro";
@@ -246,6 +250,8 @@ function katFor(y,dt){y=y.toLowerCase();
   if(/smed|snickare|tunnbindare|skomakare|vävare|garvare|repslagare|bryggare|bryggeriarbetare|hantverkare|färgare|tvätt|sömmerska|verkstadsarbetare|gesäll|lärling/.test(y))return"hantverk";
   return"fri";}
 function omYrke(p,ny){p.yrke=konYrke(ny,p.kon);const x=IDX[p.hem],dt=LAY.D[x.d].typ;p.stat=statta(p,p.hem,dt);skapaBeskrivning(p,p.hem);}
+const KAPNAMN=[["Kasern",60],["Fästning",400],["Exercishall",150],["Garnisonsfängelse",60],["Kejserlig vakthall",80],["Biskopspalats",70],["Katedral",150],["Slottskyrka",50],["Prästbostad",12],["Tempel",40],["Kloster",50],["Universitet",300],["Biblioteksfilial",20],["Bibliotek",70],["Hospital",160],["Akademi",45],["Observatorium",15],["Kollegium",45],["Lasarett",60],["Skola",35],["Kejsarpalats",500],["Adelspalats",45],["Herrgård",40],["Stall",25],["Skattekontor",90],["Statsförvaltning",90],["Hamnkontor",90],["Tullhus",40]];
+function kapacitet(b){const k=KAPNAMN.find(([n])=>b.namn.indexOf(n)===0);if(k)return k[1];if(b.typ==="Vakt")return 14;if(b.typ==="Religiös")return 25;if(b.typ==="Stadshus")return 150;return Math.max(8,Math.round(b.yta_per_vaning*(b.vaningar||1)/25));}
 function arbeteStad(){if(ARBKLAR)return;const R=mkRng(CITY.namn+"|arbete"),CAND={},nd=LAY.D.length,hamnD=LAY.D.findIndex(d=>d.typ==="hamn");
   const vikt=b=>Math.sqrt(Math.max(30,b.yta_per_vaning*(b.vaningar||1)));
   for(const k in FILT)CAND[k]={all:[],per:LAY.D.map(()=>[])};
@@ -265,6 +271,14 @@ function arbeteStad(){if(ARBKLAR)return;const R=mkRng(CITY.namn+"|arbete"),CAND=
       if(kat==="fiske"){const hd=hamnD>=0?hamnD:di;p.arbete={plats:"Kajen i "+LAY.D[hd].namn,d:hd,roll:p.yrke};continue;}
       if((FILT[kat]&&FILT[kat](b))||(kat==="tjanst"&&p.roll==="anställd")){p.arbete=mk({id:hid,d:di,i,b},p.roll==="husfar"||p.roll==="husmor"?"ägare":(p.roll==="anställd"?"anställd":"familj"));(staff[hid]=staff[hid]||[]).push(p);continue;}
       const C=CAND[kat];if(!C||!C.all.length){p.arbete={plats:"Olika arbeten i "+LAY.D[di].namn,d:di,roll:p.yrke};continue;}
+      if(["vakt","tempel","laro","ambete","tjanst"].includes(kat)){
+        const fri2=e=>kapacitet(e.b)-((staff[e.id]||[]).length);
+        let pl=(C.per[di]||[]).filter(e=>fri2(e)>0);
+        if(!pl.length&&!(C.per[di]||[]).length)pl=C.all.filter(e=>fri2(e)>0);
+        if(pl.length){let t=0;pl.forEach(e=>t+=fri2(e));let r=R()*t,e=pl[pl.length-1];for(const q of pl){if((r-=fri2(q))<0){e=q;break;}}
+          p.arbete=mk(e,"anställd");(staff[e.id]=staff[e.id]||[]).push(p);continue;}
+        const T={vakt:"Patrullerar i ",tempel:"Församlingstjänst i ",laro:"Undervisar och studerar i ",ambete:"Ute på uppdrag i ",tjanst:"Tjänstgör hos arbetsgivare i "};
+        p.arbete={plats:T[kat]+LAY.D[di].namn,d:di,roll:p.yrke,patrull:kat==="vakt"};continue;}
       let pool=null;const yl=p.yrke.toLowerCase(),tr=HANDEL_NAMN.find(([r])=>r.test(yl));
       if(tr){const same=(C.per[di]||[]).filter(e=>tr[1].test(e.b.namn)),any=C.all.filter(e=>tr[1].test(e.b.namn));pool=(same.length&&R()<.75)?same:(any.length?any:null);}
       if(!pool){const same=C.per[di]||[],lokal=["vakt","tempel","laro","ambete","tjanst"].includes(kat);pool=(same.length&&(lokal||R()<.75))?same:C.all;}
@@ -313,6 +327,7 @@ function namnStad(){NAMN={};const used=new Set(),gen=t=>/[sxz]$/i.test(t)?t:t+"s
        case"Skattekontor":return "Kejserliga Skattekontoret, "+ord(k)+" avdelningen";case"Statsförvaltning":return "Statsförvaltningen, "+ord(k)+" kansliet";
        case"Kejserlig vakthall":return "Kejserliga Vakthallen nr "+k;case"Katedral":return "Katedralen i "+stad;case"Biskopspalats":return "Biskopspalatset";
        case"Prästbostad":return "Prästgården nr "+k;
+       case"Tempel":return "Templet "+val2(N_ATT);case"Kloster":return "Klostret "+val2(N_ATT);case"Kollegium":return "Kollegiet "+val2(N_ATT);case"Lasarett":return "Lasarettet S:t "+val2(N_ATT);case"Skola":return "Skolan "+val2(N_ATT);case"Biblioteksfilial":return "Filialbiblioteket "+val2(N_ATT);
        case"Teater":return "Teatern "+val2(N_ADJ)+" Masken";case"Herrgård":case"Adelspalats":return "Palatset "+val2(N_ATT);
        case"Kasern":return "Kasernen "+val2(N_REG)+", "+ord(k)+" kompaniet";case"Vapensmedja":return gen(sn())+" Vapensmedja";case"Exercishall":return "Exercishallen";case"Fästning":return "Fästningen";
        case"Stall":return "Garnisonsstall nr "+k;case"Garnisonsfängelse":return "Garnisonsfängelset";
@@ -339,7 +354,8 @@ function byggReg(klar){if(REG){if(klar)klar();return;}if(REGBUSY)return;REGBUSY=
     if(d<N){const ids=idLista(d),dn=LAY.D[d];CACHE[d].bygg.forEach((b,i)=>{hushall(d,i).forEach(p=>arr.push(regRad(d,i,ids[i],p,b,dn)));});d++;return setTimeout(steg,5);}
     REG=arr;REGBUSY=false;st.textContent=arr.length.toLocaleString("sv-SE")+" invånare i registret.";listaNoter();if(klar)klar();};
   steg();}
-function gaTillPers(r){gaTill({dist:r.dist,x:r.x,y:r.y,id:r.hus,typ:null});let t=0;const iv=setInterval(()=>{t++;if(SELB&&SELB.id===r.hus){clearInterval(iv);const dd=document.querySelector(`#bygg details.pers[data-nr="${r.nr}"]`);if(dd){dd.open=true;dd.scrollIntoView({block:"nearest"});}}if(t>60)clearInterval(iv);},200);}
+function tillHuset(){if(!SELB)return;const b=CACHE[SELB.di].bygg[SELB.i];if(window.stoppaFolj)stoppaFolj();gaTill({dist:LAY.D[SELB.di].id,x:b.x,y:b.y,id:SELB.id,typ:null});}
+function gaTillPers(r){try{const pp=HUSH[r.hus]&&HUSH[r.hus][r.nr];if(pp&&window.valdPers)valdPers(pp);}catch(e){}gaTill({dist:r.dist,x:r.x,y:r.y,id:r.hus,typ:null});let t=0;const iv=setInterval(()=>{t++;if(SELB&&SELB.id===r.hus){clearInterval(iv);const dd=document.querySelector(`#bygg details.pers[data-nr="${r.nr}"]`);if(dd){dd.open=true;dd.scrollIntoView({block:"nearest"});}}if(t>60)clearInterval(iv);},200);}
 // ===== RAS OCH D&D-STATS (5e), härledda ur husets ID – ändras inte mellan sidladdningar =====
 const RASER={"Människa":{asi:{all:1},fart:30,storl:"Medium",mork:0,sprak:null,drag:"Mångsidig. +1 i alla värden.",lev:1},
  "Dvärg":{asi:{CON:2},fart:25,storl:"Medium",mork:60,sprak:"Dvärgiska",drag:"Dvärgisk tålighet (fördel mot gift, motstånd mot giftskada), stenkunskap.",lev:3.2},
@@ -353,8 +369,8 @@ const RASER={"Människa":{asi:{all:1},fart:30,storl:"Medium",mork:0,sprak:null,d
 const RAS_BAS={"Människa":72,"Dvärg":7,"Alv":4,"Halvling":7,"Gnom":3,"Halvalv":3,"Halvork":2,"Drakfödd":1,"Tiefling":1};
 const RAS_DIST={lant:{"Halvling":2.2,"Människa":1.15,"Alv":.4,"Tiefling":.3,"Drakfödd":.3,"Halvork":.8},hantverk:{"Dvärg":2.5,"Gnom":1.5},akademi:{"Gnom":3,"Alv":2.5,"Halvalv":2},hamn:{"Människa":.85,"Dvärg":1.4,"Alv":1.5,"Halvling":1.4,"Halvork":2,"Tiefling":2,"Drakfödd":2},kakstad:{"Människa":.9,"Halvork":3,"Tiefling":3,"Halvling":1.3},adel:{"Människa":1.3,"Dvärg":.6,"Halvork":.2,"Tiefling":.3},palats:{"Människa":1.3,"Halvork":.2,"Tiefling":.3},garnison:{"Halvork":3,"Drakfödd":3,"Dvärg":1.3},katedral:{"Människa":1.1,"Halvork":.5,"Tiefling":.3},marknad:{"Halvling":1.3,"Gnom":1.3}};
 const SK_SV={STR:"STY",DEX:"SMI",CON:"KON",INT:"INT",WIS:"VIS",CHA:"KAR"},AB=["STR","DEX","CON","INT","WIS","CHA"];
-const JOBB_SK=[["bonde",["Djurhantering","Natur"]],["herde",["Djurhantering","Överlevnad"]],["lantarbetare",["Atletik","Natur"]],["åkerarbetare",["Atletik"]],["smed",["Atletik"]],["vapensmed",["Atletik"]],["hamnarbetare",["Atletik"]],["lastare",["Atletik"]],["bärare",["Atletik"]],["sjöman",["Atletik","Uppfattning"]],["fiskare",["Överlevnad","Uppfattning"]],["båtbyggare",["Undersöka"]],["nätknytare",["Fingerfärdighet"]],["tjänare",["Insikt"]],["kammar",["Insikt"]],["kock",["Överlevnad"]],["kusk",["Djurhantering"]],["stalldräng",["Djurhantering"]],["trädgård",["Natur"]],["skrivare",["Historia","Undersöka"]],["kopist",["Historia"]],["bokhållare",["Undersöka"]],["bibliotekarie",["Historia","Undersöka"]],["student",["Arkana","Historia"]],["lärare",["Historia","Övertyga"]],["instrumentmakare",["Undersöka","Fingerfärdighet"]],["laboratorie",["Arkana","Medicin"]],["apotekare",["Medicin","Natur"]],["präst",["Religion","Insikt"]],["tempel",["Religion"]],["novis",["Religion"]],["klockare",["Religion"]],["handel",["Övertyga"]],["kryddhandlare",["Övertyga","Insikt"]],["torgförsäljare",["Övertyga"]],["handlare",["Övertyga"]],["krögare",["Övertyga","Insikt"]],["värdshus",["Övertyga","Insikt"]],["skänkpiga",["Uppträda"]],["soldat",["Atletik","Hota"]],["sergeant",["Atletik","Hota"]],["vakt",["Uppfattning","Hota"]],["tullvakt",["Undersöka","Uppfattning"]],["tulltjänsteman",["Undersöka","Insikt"]],["bagare",["Fingerfärdighet"]],["slaktare",["Medicin"]],["guldsmed",["Fingerfärdighet","Undersöka"]],["garvare",["Natur"]],["tiggare",["Bedra","Övertyga"]],["trasplockare",["Smyga"]],["dagsverkare",["Atletik"]],["adels",["Historia","Övertyga"]]];
-const JOBB_ATT=[["bonde","CON"],["lantarbetare","STR"],["åkerarbetare","STR"],["herde","WIS"],["smed","STR"],["vapensmed","STR"],["hamnarbetare","STR"],["lastare","STR"],["bärare","STR"],["soldat","STR"],["sergeant","STR"],["sjöman","CON"],["fiskare","CON"],["dagsverkare","CON"],["student","INT"],["bibliotekarie","INT"],["kopist","INT"],["skrivare","INT"],["bokhållare","INT"],["apotekare","INT"],["lärare","INT"],["laboratorie","INT"],["präst","WIS"],["tempel","WIS"],["novis","WIS"],["klockare","WIS"],["handlare","CHA"],["handelsman","CHA"],["krögare","CHA"],["värdshus","CHA"],["torgförsäljare","CHA"],["kryddhandlare","CHA"],["adels","CHA"],["guldsmed","DEX"],["nätknytare","DEX"],["bagare","CON"],["trasplockare","DEX"],["tiggare","CHA"]];
+const JOBB_SK=[["bonde",["Djurhantering","Natur"]],["biodlare",["Natur","Överlevnad"]],["fruktodlare",["Natur"]],["herde",["Djurhantering","Överlevnad"]],["lantarbetare",["Atletik","Natur"]],["åkerarbetare",["Atletik"]],["smed",["Atletik"]],["vapensmed",["Atletik"]],["hamnarbetare",["Atletik"]],["lastare",["Atletik"]],["bärare",["Atletik"]],["sjöman",["Atletik","Uppfattning"]],["fiskare",["Överlevnad","Uppfattning"]],["båtbyggare",["Undersöka"]],["nätknytare",["Fingerfärdighet"]],["tjänare",["Insikt"]],["kammar",["Insikt"]],["kock",["Överlevnad"]],["kusk",["Djurhantering"]],["stalldräng",["Djurhantering"]],["trädgård",["Natur"]],["skrivare",["Historia","Undersöka"]],["kopist",["Historia"]],["bokhållare",["Undersöka"]],["bibliotekarie",["Historia","Undersöka"]],["student",["Arkana","Historia"]],["lärare",["Historia","Övertyga"]],["instrumentmakare",["Undersöka","Fingerfärdighet"]],["laboratorie",["Arkana","Medicin"]],["apotekare",["Medicin","Natur"]],["präst",["Religion","Insikt"]],["tempel",["Religion"]],["novis",["Religion"]],["klockare",["Religion"]],["handel",["Övertyga"]],["kryddhandlare",["Övertyga","Insikt"]],["torgförsäljare",["Övertyga"]],["handlare",["Övertyga"]],["krögare",["Övertyga","Insikt"]],["värdshus",["Övertyga","Insikt"]],["skänkpiga",["Uppträda"]],["soldat",["Atletik","Hota"]],["sergeant",["Atletik","Hota"]],["vakt",["Uppfattning","Hota"]],["tullvakt",["Undersöka","Uppfattning"]],["tulltjänsteman",["Undersöka","Insikt"]],["bagare",["Fingerfärdighet"]],["slaktare",["Medicin"]],["guldsmed",["Fingerfärdighet","Undersöka"]],["garvare",["Natur"]],["tiggare",["Bedra","Övertyga"]],["trasplockare",["Smyga"]],["dagsverkare",["Atletik"]],["adels",["Historia","Övertyga"]]];
+const JOBB_ATT=[["bonde","CON"],["biodlare","WIS"],["fruktodlare","WIS"],["lantarbetare","STR"],["åkerarbetare","STR"],["herde","WIS"],["smed","STR"],["vapensmed","STR"],["hamnarbetare","STR"],["lastare","STR"],["bärare","STR"],["soldat","STR"],["sergeant","STR"],["sjöman","CON"],["fiskare","CON"],["dagsverkare","CON"],["student","INT"],["bibliotekarie","INT"],["kopist","INT"],["skrivare","INT"],["bokhållare","INT"],["apotekare","INT"],["lärare","INT"],["laboratorie","INT"],["präst","WIS"],["tempel","WIS"],["novis","WIS"],["klockare","WIS"],["handlare","CHA"],["handelsman","CHA"],["krögare","CHA"],["värdshus","CHA"],["torgförsäljare","CHA"],["kryddhandlare","CHA"],["adels","CHA"],["guldsmed","DEX"],["nätknytare","DEX"],["bagare","CON"],["trasplockare","DEX"],["tiggare","CHA"]];
 const mod=v=>Math.floor((v-10)/2),sg=n=>(n>=0?"+":"")+n;
 const tarn=(R,n,d)=>{let s=0;for(let i=0;i<n;i++)s+=Math.floor(R()*d)+1;return s;};
 function arketyp(p){const y=p.yrke.toLowerCase();
