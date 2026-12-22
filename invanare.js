@@ -16,25 +16,28 @@ function idLista(di){if(BIDS[di])return BIDS[di];const used=new Set(),d=LAY.D[di
   return BIDS[di]=CACHE[di].bygg.map(b=>{const id0=d.id+":"+Math.round(b.x/2)+"_"+Math.round(b.y/2);let id=id0,k=0;while(used.has(id))id=id0+"."+(++k);used.add(id);return id;});}
 const levande=()=>Object.values(NOTER).filter(n=>!n.raderad);
 // Om generatorn ändrats så husen flyttat sig: hitta samma typ av hus inom 10 m och flytta anteckningen dit.
-function omkoppla(di){const ids=idLista(di),B=CACHE[di].bygg,dn=LAY.D[di].id,have=new Set(ids);let ch=false;
+function omkoppla(di,tyst){const ids=idLista(di),B=CACHE[di].bygg,dn=LAY.D[di].id,have=new Set(ids);let ch=false;
   for(const n of Object.values(NOTER)){if(n.raderad||n.dist!==dn)continue;
     const hk=n.person?n.hus:n.id;
     if(have.has(hk)){if(n.vilse){n.vilse=false;ch=true;}continue;}
-    let best=-1,bd=10;B.forEach((b,i)=>{if(b.typ!==n.typ)return;if(Object.values(NOTER).some(k=>!k.raderad&&(k.person?k.hus:k.id)===ids[i]))return;const d=Math.hypot(b.x-n.x,b.y-n.y);if(d<bd){bd=d;best=i;}});
-    if(best>=0){delete NOTER[n.id];if(n.person){n.hus=ids[best];n.id="P|"+n.hus+"|"+n.nr;}else n.id=ids[best];n.x=B[best].x;n.y=B[best].y;n.vilse=false;NOTER[n.id]=n;ch=true;}
+    let best=-1,bd=10;B.forEach((b,i)=>{if(b.typ!==n.typ)return;{const kn=NOTER[n.person?"P|"+ids[i]+"|"+n.nr:ids[i]];if(kn&&!kn.raderad)return;}const d=Math.hypot(b.x-n.x,b.y-n.y);if(d<bd){bd=d;best=i;}});
+    if(best>=0){NOTER[n.id]={id:n.id,dist:n.dist,raderad:true,andrad:nu()};n.andrad=nu();if(n.person){n.hus=ids[best];n.id="P|"+n.hus+"|"+n.nr;}else n.id=ids[best];n.x=B[best].x;n.y=B[best].y;n.vilse=false;NOTER[n.id]=n;ch=true;}
     else if(!n.vilse){n.vilse=true;ch=true;}}
-  if(ch){lagra();listaNoter();}}
+  if(ch&&!tyst){lagra();listaNoter();}return ch;}
 function markera(){document.querySelectorAll("#det .dg").forEach(g=>{const di=+g.dataset.d;if(!CACHE[di])return;const ids=idLista(di);
   g.querySelectorAll(".bh").forEach(e=>{const n=NOTER[ids[+e.dataset.i]];e.classList.toggle("not",!!(n&&!n.raderad));});});
   if(SELB){const g=document.querySelector(`#det .dg[data-d="${SELB.di}"] .bh[data-i="${SELB.i}"]`);if(g)g.classList.add("sel");}}
+window.SELB_ID=()=>typeof SELB!=="undefined"&&SELB?SELB.id:null;
 function valjBygg(di,i,el){if(!KLAR){try{allaStegSynk();}catch(e){console.error(e);}}const b=CACHE[di].bygg[i],id=idLista(di)[i],n=NOTER[id]&&!NOTER[id].raderad?NOTER[id]:null;SELB={di,i,id};
-  const box=document.getElementById("bygg");box.style.display="";
-  box.innerHTML=`<h3>${esc(n&&n.namn||husNamn(id))}</h3><small>${b.typ==="Gård"?esc(gardsTyp(id).namn)+" – säljer "+esc(varorText(gardsTyp(id).varor)):esc(b.typ)} · ${b.vaningar} vån · ${b.yta_per_vaning} m² per våning · ${esc(LAY.D[di].namn)}</small><br><button class="sec sm" id="b_hus">🏠 Zooma till huset på kartan</button>
+  const box=document.getElementById("bygg");box.style.display="";{const vt=document.getElementById("valt");if(vt)vt.style.display="none";}
+  box.innerHTML=`<button class="sec sm stg" id="b_stang" title="Stäng">✕</button><h3>${esc(n&&n.namn||husNamn(id))}</h3><small>${b.typ==="Gård"?esc(gardsTyp(id).namn)+" – säljer "+esc(varorText(gardsTyp(id).varor)):b.typ==="Övrigt"?"Offentlig byggnad":esc(b.typ)} · ${b.vaningar} vån · ${b.yta_per_vaning} m² per våning · ${esc(LAY.D[di].namn)}</small><br><button class="sec sm" id="b_hus">🏠 Zooma till huset på kartan</button>
   ${window.VAROR?(b.typ==="Gård"?VAROR.gard(gardsTyp(id).varor,id,gardsTyp(id).yrke):VAROR.html(b,di,id)):""}
+  <details${n?" open":""} style="margin-top:6px"><summary>Eget namn och anteckning</summary>
   <label><small>Eget namn (t.ex. Bagarn Olles hus)</small><input type="text" id="b_namn" placeholder="${esc(NAMN[id]||b.namn)}"></label>
   <label><small>Boende / ägare</small><input type="text" id="b_boende"></label>
   <label><small>Anteckning</small><textarea id="b_notis"></textarea></label>
-  <small id="b_id" style="user-select:all">ID: ${esc(id)}</small><br><button class="sec sm" id="b_bort">Ta bort anteckning</button>`;
+  <small id="b_id" style="user-select:all">ID: ${esc(id)}</small><br><button class="sec sm" id="b_bort">Ta bort anteckning</button></details>`;
+  document.getElementById("b_stang").onclick=()=>{box.style.display="none";document.querySelectorAll(".bh.sel").forEach(x=>x.classList.remove("sel"));};
   {const bh=document.getElementById("b_hus");if(bh)bh.onclick=tillHuset;}
   {const vs=document.getElementById("vr_skala");if(vs)vs.onclick=()=>{VAROR.sattSkala();valjBygg(di,i);};}
   if(n){document.getElementById("b_namn").value=n.namn||"";document.getElementById("b_boende").value=n.boende||"";document.getElementById("b_notis").value=n.notis||"";}
@@ -48,9 +51,9 @@ function valjBygg(di,i,el){if(!KLAR){try{allaStegSynk();}catch(e){console.error(
   try{visaBoende(di,i,id);}catch(e){console.error(e);}}
 function listaNoter(){const el=document.getElementById("nlista");if(!el)return;const q=document.getElementById("sok").value.trim().toLowerCase();
   const L=levande().filter(n=>!q||[n.namn,n.boende,n.notis,n.yrke,n.typ,n.dist].join(" ").toLowerCase().includes(q)).sort((a,b)=>(a.namn||a.boende||"").localeCompare(b.namn||b.boende||"","sv"));
-  el.innerHTML=L.length?L.map(n=>`<div class="nl" data-id="${esc(n.id)}"><div class="t"><b>${esc(n.namn||n.boende||n.typ)}</b>${n.vilse?' <span style="color:#e0a070">⚠ hittar inte huset</span>':""}<small>${esc([n.person?"person":"",n.yrke,n.boende,n.notis].filter(Boolean).join(" · ")||n.typ)}</small></div></div>`).join(""):`<small>${levande().length?"Inga träffar.":"Inget sparat än. Klicka på ett hus när du zoomat in."}</small>`;
+  el.innerHTML=L.length?L.map(n=>`<div class="nl" data-id="${esc(n.id)}"><div class="t"><b>${esc(n.namn||n.boende||n.typ)}</b>${n.vilse?' <span style="color:#e0a070">⚠ hittar inte huset</span>':""}<small>${esc([n.person?"person":"",n.yrke,n.boende,n.notis].filter(Boolean).join(" · ")||n.typ)}</small></div></div>`).join(""):`<small>${levande().length?"Inga träffar.":""}</small>`;
   let rr=[];if(q.length>=2&&REG){rr=REG.filter(p=>p.s.includes(q)).slice(0,40);el.insertAdjacentHTML("beforeend",`<div style="padding:5px 0;border-top:1px solid #4a4740"><small>Invånare (${REG.filter(p=>p.s.includes(q)).length} träffar${rr.length>=40?", visar 40":""})</small></div>`+rr.map((p,k)=>`<div class="nl rg" data-k="${k}"><div class="t"><b>${esc(p.namn)}</b>, ${p.alder} år<small>${esc(p.yrke)} · ${esc(p.roll)}</small></div></div>`).join(""));}
-  else if(q.length>=2&&!REG)el.insertAdjacentHTML("beforeend",`<small>Tryck "Sök bland alla invånare" för att söka i hela staden.</small>`);
+  else if(q.length>=2&&!REG){el.insertAdjacentHTML("beforeend",`<br><small>Invånarna laddas, träffarna visas strax.</small>`);byggReg();}
   el.querySelectorAll(".nl:not(.rg)").forEach(r=>r.onclick=()=>gaTill(NOTER[r.dataset.id]));el.querySelectorAll(".nl.rg").forEach(r=>r.onclick=()=>gaTillPers(rr[+r.dataset.k]));}
 function gaTill(n){if(!n)return;const di=LAY.D.findIndex(d=>d.id===n.dist);if(di<0)return;
   V=[n.x-75,n.y-65.6,150,131.2];ap();lodNu();let t=0;const iv=setInterval(()=>{t++;
@@ -58,18 +61,19 @@ function gaTill(n){if(!n)return;const di=LAY.D.findIndex(d=>d.id===n.dist);if(di
       if(e){clearInterval(iv);document.querySelectorAll(".bh.sel").forEach(x=>x.classList.remove("sel"));e.classList.add("sel");valj(di);valjBygg(di,i,e);if(n.person){const dd=document.querySelector(`#bygg details.pers[data-nr="${n.nr}"]`);if(dd){dd.open=true;dd.scrollIntoView({block:"nearest"});}}}
       else if(t>4){clearInterval(iv);synSt("Hittar inte huset – generatorn kan ha ändrats.");}}
     if(t>60)clearInterval(iv);},150);}
-document.getElementById("sok").oninput=listaNoter;document.getElementById("reg").onclick=()=>byggReg();
+document.getElementById("sok").oninput=listaNoter;
 // ---- sammanslagning (nyast vinner) ----
 function slaIhop(inn){let n=0;for(const x of Object.values(inn||{})){if(!x||!x.id)continue;const a=NOTER[x.id];if(!a||(x.andrad||"")>(a.andrad||"")){NOTER[x.id]=x;n++;}}return n;}
-function efterIhop(){Object.keys(CACHE).forEach(i=>omkoppla(+i));lagra();listaNoter();markera();}
+function sparaLokalt(){try{localStorage.setItem(LSK,JSON.stringify(NOTER));}catch(e){synSt("Kunde inte spara i webbläsaren – använd Spara till fil!");}}
+function efterIhop(skicka){let ch=false;Object.keys(CACHE).forEach(i=>{if(omkoppla(+i,true))ch=true;});if(ch||skicka)lagra();else sparaLokalt();listaNoter();markera();}
 // ---- fil ----
 document.getElementById("exp").onclick=()=>{const blob=new Blob([JSON.stringify({stad:STADSNAMN,genver:GENVER,stil:(window.GRIDSTIL||new URLSearchParams(location.search).get('stil')||'plan'),noter:NOTER},null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Sastron-anteckningar.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);synSt("Filen sparad.");};
 document.getElementById("imp").onclick=()=>document.getElementById("impf").click();
-document.getElementById("impf").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);const n=slaIhop(j.noter||j);efterIhop();synSt(n+" anteckningar inlästa"+(j.genver&&j.genver!==GENVER?" (filen är från en annan version – husen matchas på läge)":"")+".");}catch(e){synSt("Kunde inte läsa filen: "+e.message);}};r.readAsText(f);ev.target.value="";};
+document.getElementById("impf").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);const n=slaIhop(j.noter||j);efterIhop(true);synSt(n+" anteckningar inlästa"+(j.genver&&j.genver!==GENVER?" (filen är från en annan version – husen matchas på läge)":"")+".");}catch(e){synSt("Kunde inte läsa filen: "+e.message);}};r.readAsText(f);ev.target.value="";};
 // ---- delad synk (Google Apps Script, se Code.gs) ----
-async function hamtaSynk(){const u=localStorage.getItem(SYNK);if(!u)return;try{const r=await fetch(u+(u.includes("?")?"&":"?")+"stad="+encodeURIComponent(STADSNAMN));const j=await r.json();const n=slaIhop(j.noter);efterIhop();synSt(n?n+" nya/ändrade hämtade.":"Synk: allt är uppdaterat.");}catch(e){synSt("Kunde inte hämta synk: "+e.message);}}
-async function skickaSynk(){const u=localStorage.getItem(SYNK);if(!u)return;try{synSt("Sparar delat…");const r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({stad:STADSNAMN,noter:NOTER})});const j=await r.json();if(j.noter)slaIhop(j.noter);synSt(j.ok?"Delat sparat "+new Date().toLocaleTimeString("sv-SE"):"Synk-fel: "+(j.fel||"okänt"));}catch(e){synSt("Kunde inte spara delat: "+e.message);}}
+async function hamtaSynk(){const u=localStorage.getItem(SYNK);if(!u)return;try{const r=await fetch(u+(u.includes("?")?"&":"?")+"stad="+encodeURIComponent(STADSNAMN));const j=await r.json();const n=slaIhop(j.noter);if(n)efterIhop();synSt(n?n+" nya/ändrade hämtade.":"");}catch(e){synSt("Kunde inte hämta synk: "+e.message);}}
+async function skickaSynk(){const u=localStorage.getItem(SYNK);if(!u)return;try{synSt("Sparar delat…");const r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({stad:STADSNAMN,noter:NOTER})});const j=await r.json();if(j.noter&&slaIhop(j.noter))efterIhop();synSt(j.ok?"Delat sparat "+new Date().toLocaleTimeString("sv-SE"):"Synk-fel: "+(j.fel||"okänt"));}catch(e){synSt("Kunde inte spara delat: "+e.message);}}
 document.getElementById("synk").onclick=()=>{const nu0=localStorage.getItem(SYNK)||"";const u=prompt("Klistra in webbadressen till ditt Apps Script (tomt = stäng av delad synk):",nu0);if(u===null)return;if(!u.trim()){localStorage.removeItem(SYNK);synSt("Delad synk avstängd.");return;}localStorage.setItem(SYNK,u.trim());hamtaSynk().then(skickaSynk);};
 window.addEventListener("load",()=>{listaNoter();hamtaSynk();setTimeout(()=>{try{byggReg();}catch(e){console.error(e);}},2500);});
 setInterval(()=>{if(!document.hidden)hamtaSynk();},60000);
@@ -97,7 +101,7 @@ const YRKE_TAB={lant:[["lantarbetare",6],["åkerarbetare",4],["herde",2]],palats
  hantverk:[["garvare",3],["bryggeriarbetare",3],["smed",2],["vävare",2],["färgare",2],["repslagare",1],["dagsverkare",4],["tunnbindare",1]],
  hamn:[["fiskare",6],["hamnarbetare",5],["sjöman",3],["båtbyggare",1],["nätknytare",2],["tullvakt",1],["lastare",3],["fiskrensare",2]],
  kakstad:[["dagsverkare",6],["bärare",2],["tvätterska",3],["sophämtare",2],["daglönare",3],["tiggare",2],["marknadsbud",1],["trasplockare",2]]};
-const YRKE_HUS={"Gård":"bonde","Bageri":"bagare","Slaktare":"slaktare","Smedja":"smed","Snickare":"snickare","Tunnbindare":"tunnbindare","Skomakare":"skomakare","Vävare":"vävare","Garvare":"garvare","Repslagare":"repslagare","Bryggeri":"bryggare","Skräddare":"skräddare","Bokhandel":"bokhandlare","Apotek":"apotekare","Guldsmed":"guldsmed","Tvätteri":"tvättare","Kryddhandel":"kryddhandlare","Handelsbod":"handelsman","Helare":"hälare","Krogen":"krögare","Värdshuset":"värdshusvärd","Kapell":"präst","Rådhus":"ämbetsman","Vaktstuga":"vaktsoldat","Hamnkontor":"hamnkontorist","Tullhus":"tulltjänsteman","Sjömanshem":"föreståndare","Fraktbolag":"fraktkarl","Lager":"lagerförvaltare","Packhus":"lagerförvaltare"};
+const YRKE_HUS={"Gård":"bonde","Bageri":"bagare","Slaktare":"slaktare","Smedja":"smed","Snickare":"snickare","Tunnbindare":"tunnbindare","Skomakare":"skomakare","Vävare":"vävare","Garvare":"garvare","Repslagare":"repslagare","Bryggeri":"bryggare","Skräddare":"skräddare","Bokhandel":"bokhandlare","Apotek":"apotekare","Guldsmed":"guldsmed","Tvätteri":"tvättare","Kryddhandel":"kryddhandlare","Handelsbod":"handelsman","Helare":"hälare","Krogen":"krögare","Värdshuset":"värdshusvärd","Kapell":"präst","Rådhus":"ämbetsman","Kvarterskansli":"ämbetsman","Vaktstuga":"vaktsoldat","Hamnkontor":"hamnkontorist","Tullhus":"tulltjänsteman","Sjömanshem":"föreståndare","Fraktbolag":"fraktkarl","Lager":"lagerförvaltare","Packhus":"lagerförvaltare"};
 const YRKE_EXTRA=[["butiksbiträde",4],["skänkpiga",1],["kökspiga",1],["bryggeriarbetare",1],["bagarlärling",1],["smedsgesäll",1],["verkstadsarbetare",2],["packare",1],["tjänare",1]];
 function viktat(R,tab){let t=0;tab.forEach(x=>t+=x[1]);let r=R()*t;for(const x of tab){if((r-=x[1])<0)return x[0];}return tab[0][0];}
 const val=(R,a)=>a[Math.floor(R()*a.length)];
@@ -277,7 +281,7 @@ function katFor(y,dt){y=y.toLowerCase();
   return"fri";}
 function omYrke(p,ny){p.yrke=konYrke(ny,p.kon);const x=IDX[p.hem],dt=LAY.D[x.d].typ;p.stat=statta(p,p.hem,dt);skapaBeskrivning(p,p.hem);}
 const KAPNAMN=[["Kejsarpalats",80],["Kasern",60],["Fästning",400],["Exercishall",150],["Garnisonsfängelse",60],["Kejserlig vakthall",80],["Biskopspalats",70],["Katedral",150],["Slottskyrka",50],["Prästbostad",12],["Tempel",40],["Kloster",50],["Universitet",300],["Biblioteksfilial",20],["Bibliotek",70],["Hospital",160],["Akademi",45],["Observatorium",15],["Kollegium",45],["Lasarett",60],["Skola",35],["Kejsarpalats",500],["Adelspalats",45],["Herrgård",40],["Stall",25],["Skattekontor",90],["Statsförvaltning",90],["Hamnkontor",90],["Tullhus",40]];
-function kapacitet(b){const k=KAPNAMN.find(([n])=>b.namn.indexOf(n)===0);if(k)return k[1];if(b.typ==="Vakt")return 14;if(b.typ==="Religiös")return 25;if(b.typ==="Stadshus")return 150;return Math.max(8,Math.round(b.yta_per_vaning*(b.vaningar||1)/25));}
+function kapacitet(b){const k=KAPNAMN.find(([n])=>b.namn.indexOf(n)===0);if(k)return k[1];if(b.typ==="Vakt")return 14;if(b.typ==="Religiös")return 25;if(/^Kvarterskansli/.test(b.namn))return 30;if(b.typ==="Stadshus")return 150;return Math.max(8,Math.round(b.yta_per_vaning*(b.vaningar||1)/25));}
 function arbeteStad(){if(ARBKLAR)return;const R=mkRng(CITY.namn+"|arbete"),CAND={},nd=LAY.D.length,hamnD=LAY.D.findIndex(d=>d.typ==="hamn");
   const vikt=b=>Math.sqrt(Math.max(30,b.yta_per_vaning*(b.vaningar||1)));
   for(const k in FILT)CAND[k]={all:[],per:LAY.D.map(()=>[])};
@@ -312,6 +316,11 @@ function arbeteStad(){if(ARBKLAR)return;const R=mkRng(CITY.namn+"|arbete"),CAND=
       const e=pick(pool);p.arbete=mk(e,"anställd");(staff[e.id]=staff[e.id]||[]).push(p);}}
   // tomma butiker och verkstäder utan boende och utan personal får en ägare ur de som saknar fast arbete
   const frid=LAY.D.map(()=>[]);fri.forEach(p=>frid[IDX[p.hem].d].push(p));
+  // Rådhuset, Kolosseum, teatrar och härbärgen bemannas ur de som saknar fast arbete
+  const NOJE=[[/^Rådhus/,[["borgmästare",1],["ämbetsman",14],["skrivare",22],["stadsbud",8]]],[/^Kolosseum/,[["gladiator",28],["arenavakt",10],["djurskötare",8],["biljettförsäljare",4]]],[/^Teater/,[["skådespelare",12],["musikant",6],["scenarbetare",5]]],[/^Härbärge/,[["härbärgesföreståndare",1],["härbärgeshjälp",4]]]];
+  LAY.D.forEach((d,di)=>CACHE[di].bygg.forEach((b,i)=>{const N=NOJE.find(q=>q[0].test(b.namn));if(!N)return;const id=idLista(di)[i],e={id,d:di,i,b};
+    for(const [y,n] of N[1])for(let q=0;q<n;q++){let pl=frid[di],bj=-1;if(!pl.length)pl=frid.reduce((a,c)=>c.length>a.length?c:a,[]);if(!pl.length)return;for(let t=0;t<40;t++){const k=Math.floor(R()*pl.length);if(!/gladiator|arenavakt/.test(y)||pl[k].alder<=42){bj=k;break;}}if(bj<0)continue;
+      const p=pl.splice(bj,1)[0];omYrke(p,y);p.kat=/^Rådhus/.test(b.namn)?"ambete":"noje";p.arbete=mk(e,"anställd");(staff[id]=staff[id]||[]).push(p);}}));
   const tomma=[];for(const k of["handel","hantverk"])for(const e of CAND[k].all){if(!/^(Bank|Marknadshall|Gillehus|Garveri|Bryggeri|Vävhall|Vapensmedja)/.test(e.b.namn)&&!staff[e.id]&&!(HUSH[e.id]&&HUSH[e.id].length))tomma.push(e);}
   let rr=0;for(const e of tomma){let pl=frid[e.d];if(!pl.length){for(let t=0;t<nd;t++){rr=(rr+1)%nd;if(frid[rr].length){pl=frid[rr];break;}}}if(!pl.length)break;
     const idx=Math.floor(R()*pl.length),p=pl.splice(idx,1)[0],nyckel=Object.keys(YRKE_HUS).find(k=>e.b.namn.indexOf(k)===0);
@@ -348,7 +357,7 @@ function namnStad(){NAMN={};const used=new Set(),gen=t=>/[sxz]$/i.test(t)?t:t+"s
        case"Gård":return R()<.45?gen(sn())+" gård":val2(N_GARD)+val2(["gården","torp","bo","hammar","by"]);
        case"Krogen":return R()<.35?gen(sn())+" Krog":val2(N_ADJ)+" "+val2(N_NOUN);
        case"Värdshuset":return R()<.3?gen(sn())+" Värdshus":"Värdshuset "+val2(N_ADJ)+" "+val2(N_NOUN);
-       case"Rådhus":return "Rådhuset i "+stad;case"Kapell":return "Kapellet i "+stad;case"Vaktstuga":return "Vaktstugan i "+stad;
+       case"Rådhus":return "Sastrons Rådhus".replace("Sastrons",gen(CITY.namn));case"Kvarterskansli":return "Kvarterskansliet i "+stad;case"Kolosseum":return "Kolosseum";case"Härbärge":return "Härbärget "+val2(N_ADJ)+" "+val2(N_NOUN);case"Kapell":return "Kapellet i "+stad;case"Vaktstuga":return "Vaktstugan i "+stad;
        case"Lager":return gen(sn())+" Lager";case"Fraktbolag":return sn()+" & Söner Frakt";case"Rökeri":return gen(sn())+" Rökeri";case"Torkställ":return gen(sn())+" Torkställ";case"Fiskmarknad":return "Fiskmarknaden i "+stad;
        case"Packhus":return gen(sn())+" Packhus";case"Kejsarpalats":return "Kejsarpalatset";case"Slottskyrka":return "Slottskyrkan";
        case"Skattekontor":return "Kejserliga Skattekontoret, "+ord(k)+" avdelningen";case"Statsförvaltning":return "Statsförvaltningen, "+ord(k)+" kansliet";
@@ -379,7 +388,7 @@ function byggReg(klar){if(REG){if(klar)klar();return;}if(REGBUSY)return;REGBUSY=
     if(fas===1){if(d<N){st.textContent="Skapar hushåll… stadsdel "+(d+1)+"/"+N;CACHE[d].bygg.forEach((b,i)=>hushall(d,i));d++;return setTimeout(steg,15);}fas=2;return setTimeout(steg,15);}
     if(fas===2){st.textContent="Kopplar ihop människor och arbetsplatser…";arbeteStad();KLAR=true;fas=3;d=0;return setTimeout(steg,15);}
     if(d<N){const ids=idLista(d),dn=LAY.D[d];CACHE[d].bygg.forEach((b,i)=>{hushall(d,i).forEach(p=>arr.push(regRad(d,i,ids[i],p,b,dn)));});d++;return setTimeout(steg,5);}
-    REG=arr;REGBUSY=false;st.textContent=arr.length.toLocaleString("sv-SE")+" invånare i registret.";listaNoter();if(klar)klar();};
+    REG=arr;REGBUSY=false;st.textContent="";if(window.raknaFolk)raknaFolk();listaNoter();if(klar)klar();};
   steg();}
 function tillHuset(){if(!SELB)return;const b=CACHE[SELB.di].bygg[SELB.i];if(window.stoppaFolj)stoppaFolj();gaTill({dist:LAY.D[SELB.di].id,x:b.x,y:b.y,id:SELB.id,typ:null});}
 function gaTillPers(r){try{const pp=HUSH[r.hus]&&HUSH[r.hus][r.nr];if(pp&&window.valdPers)valdPers(pp);}catch(e){}gaTill({dist:r.dist,x:r.x,y:r.y,id:r.hus,typ:null});let t=0;const iv=setInterval(()=>{t++;if(SELB&&SELB.id===r.hus){clearInterval(iv);const dd=document.querySelector(`#bygg details.pers[data-nr="${r.nr}"]`);if(dd){dd.open=true;dd.scrollIntoView({block:"nearest"});}}if(t>60)clearInterval(iv);},200);}
@@ -404,6 +413,8 @@ function arketyp(p){const y=p.yrke.toLowerCase();
   if(/^pensionär/.test(y)&&p.alder>=13)return{n:"Vanlig medborgare",cr:"0",ac:10,tarn:1,d:8,vap:"Klubba",tr:2,dm:"1d4"};
   if(p.alder<13)return{n:"Barn",cr:"0",ac:10,tarn:1,d:4,vap:"Improviserat slag",tr:2,dm:"1"};
   if(/^(kejsare|kejsarinna)$/.test(y))return{n:"Kejserlig härskare",cr:"3",ac:15,tarn:9,d:8,vap:"Rapir",tr:3,dm:"1d8",fin:true,sk:["Bedra","Insikt","Övertyga","Historia"]};
+  if(/^gladiator/.test(y))return{n:"Gladiatorkämpe",cr:"3",ac:16,tarn:8,d:8,vap:"Kortsvärd (2 attacker)",tr:3,dm:"1d6",mult:2,sk:["Atletik","Akrobatik"]};
+  if(/arenavakt/.test(y))return{n:"Vakt",cr:"1/8",ac:16,tarn:2,d:8,vap:"Spjut",tr:2,dm:"1d6",sk:["Uppfattning"]};
   if(/livgardist/.test(y))return{n:"Gardist",cr:"2",ac:18,tarn:8,d:8,vap:"Hillebard",tr:2,dm:"1d10",sk:["Uppfattning","Atletik"]};
   if(/adelsman|adelsdam|adelsarvinge|hovmästare|kronprins|prins|änkekejsarinna|hovmarskalk|rikskansler|riksmarskalk|skattmästare|livläkare|hovdam|hovman|hovnarr/.test(y))return{n:"Adelsperson",cr:"1/8",ac:15,tarn:2,d:8,vap:"Rapir",tr:2,dm:"1d8",fin:true,sk:["Bedra","Insikt","Övertyga"]};
   if(/sergeant|veteran/.test(y))return{n:"Veteran",cr:"3",ac:17,tarn:9,d:8,vap:"Långsvärd (2 attacker)",tr:2,dm:"1d8",mult:2,sk:["Atletik","Uppfattning"]};

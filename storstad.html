@@ -12,16 +12,12 @@ main{display:flex;flex-wrap:wrap;gap:12px;padding:12px}
 .box{background:#3a3833;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:14px;line-height:1.5}
 .box h3{margin:0 0 6px;font-size:16px}
 button{padding:9px 14px;border:0;border-radius:8px;background:#b5472f;color:#fff;font-size:15px;cursor:pointer;margin:4px 6px 0 0}button.sec{background:#55524a}
-textarea{width:100%;height:220px;background:#26241f;color:#eee;border:1px solid #666;border-radius:6px;font:12px/1.4 monospace;padding:6px}
 .bh{cursor:pointer}.bh:hover{stroke:#c0392b;stroke-width:2.5px;vector-effect:non-scaling-stroke}.bh.sel{stroke:#c0392b;stroke-width:3px;vector-effect:non-scaling-stroke}.dist{cursor:pointer}.dist:hover{stroke:#fff;stroke-width:6}.dist.sel{stroke:#c0392b;stroke-width:7}
 .lbl{pointer-events:none;font-family:system-ui,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#fffbe8;stroke-width:9px;stroke-linejoin:round;fill:#2b2415;font-weight:700}
 #zb{position:absolute;right:8px;top:8px;display:flex;gap:4px}#zb button{width:32px;height:32px;font-size:18px;padding:0;margin:0;color:#2b2415;background:#fffbe8;border:1px solid #8a7a50;border-radius:6px}
-#modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;padding:2vh 2vw}
-#modal .in{position:relative;width:100%;height:100%;background:#2b2a27;border-radius:10px;overflow:hidden}
-#modal iframe{width:100%;height:100%;border:0}
-#modal .x{position:absolute;left:10px;top:10px;z-index:2;background:#b5472f;margin:0}
 .sw{display:inline-block;width:12px;height:12px;margin-right:6px;border:1px solid #333;vertical-align:-1px}
 small{color:#a9a396}
+summary{cursor:pointer}.stg{float:right;margin:0;padding:3px 8px!important}#status{position:absolute;left:8px;bottom:8px;background:#1c1b19d9;color:#f2c94c;font-size:13px;padding:5px 9px;border-radius:6px;pointer-events:none}#status:empty{display:none}
 .detalj .dist{fill:#d6c699!important;stroke:#d6c699!important;stroke-width:1px!important}
 .bh.not{stroke:#e6b800;stroke-width:2.4px;vector-effect:non-scaling-stroke}.bh.not.sel{stroke:#c0392b}
 #bygg input[type=text],#bygg textarea,#sok{width:100%;background:#26241f;color:#eee;border:1px solid #666;border-radius:6px;padding:6px;font:14px system-ui;margin:2px 0 6px}#bygg textarea{height:90px;font:14px system-ui}
@@ -29,24 +25,23 @@ small{color:#a9a396}
 #bygg label{display:block}button.sm{padding:5px 9px;font-size:13px}
 .detalj .ovr1 polyline{stroke-width:11px!important}.detalj .ovr2 polyline{stroke-width:8px!important}
 </style></head><body>
-<header><a href="index.html" style="color:#f2c94c;text-decoration:none;margin-right:14px">← Världskartan</a>Västerheim – Sastron</header>
+<header><a href="index.html" style="color:#f2c94c;text-decoration:none;margin-right:14px">← Världskartan</a>Sastron <small id="folkant" style="font-weight:400;margin-left:6px"></small></header>
 <main>
 <div id="kartw"></div>
 <div id="sida">
-<div class="box" id="info"></div><div id="status" style="min-height:20px;font-size:13px;color:#e0c070;margin:0 4px 6px"></div>
-<div class="box" id="valt"><h3>Klicka på en stadsdel</h3><small>Då visas fakta och en knapp som öppnar kvarteren.</small></div>
+<div class="box" id="valt" style="display:none"></div>
 <div class="box" id="bygg" style="display:none"></div>
-<div class="box" id="sparat"><h3>Sparade hus och personer</h3>
-<input id="sok" type="text" placeholder="Sök namn, boende eller anteckning…">
-<div id="nlista" style="max-height:240px;overflow:auto"></div>
-<div id="syn" style="font-size:12px;color:#e0c070;min-height:18px;margin-top:4px"></div>
-<button class="sm" id="reg">Sök bland alla invånare</button><button class="sec sm" id="exp">Spara till fil</button><button class="sec sm" id="imp">Läs in fil</button><button class="sec sm" id="synk">Delad synk…</button><input type="file" id="impf" accept=".json,application/json" style="display:none">
-<br><small>Sparas automatiskt i den här webbläsaren. Spara till fil som säkerhetskopia, eller koppla en delad synk så alla ser samma.</small></div>
-<details class="box"><summary><b>Stadens uppgifter</b> (kan ändras)</summary>
-<textarea id="spec" spellcheck="false"></textarea>
-<button id="uppd">Uppdatera kartan</button><br><small>Klockan: 12 = norr, 3 = öster, 6 = söder, 9 = väster. Tomt fält ändras direkt i texten.</small></details>
+<div class="box" id="sparat"><h3>Sök</h3>
+<input id="sok" type="text" placeholder="Person, yrke, hus eller anteckning…">
+<div id="nlista" style="max-height:300px;overflow:auto"></div>
+<div id="syn" style="font-size:12px;color:#e0c070"></div></div>
+<details class="box" id="handbox"><summary><b>Ny händelse</b></summary><div id="kl_hny"></div></details>
+<details class="box" id="markbox"><summary><b>Marknad just nu</b></summary><div id="kl_marklist" style="margin-top:6px;font-size:13px"></div></details>
+<details class="box" id="instbox"><summary><b>Inställningar</b></summary>
+<div style="margin-top:6px"><button class="sec sm" id="kl_spl">Kopiera spelarlänk</button><button class="sec sm" id="kl_kod">DM-kod</button><button class="sec sm" id="synk">Delad synk</button></div>
+<div><button class="sec sm" id="exp">Spara anteckningar till fil</button><button class="sec sm" id="imp">Läs in fil</button><input type="file" id="impf" accept=".json,application/json" style="display:none"></div>
+<label style="font-size:13px;display:block;margin-top:8px"><input type="checkbox" id="kl_vis" checked> Visa människor på kartan</label></details>
 </div></main>
-<div id="modal"><div class="in"><button class="x sec" id="stang">Stäng ✕</button><iframe id="fr"></iframe></div></div>
 <script src="stadsgen.js"></script>
 <script src="karna.js"></script>
 <script>window.STADSNAMN="Sastron";try{var _k="vh_sync_url_Sastron";if(!localStorage.getItem(_k))localStorage.setItem(_k,"https://script.google.com/macros/s/AKfycbz58adKsUWUQgv5FEJBxwIWlAvczTZ64HdybbQpbwQRGSL1x9EcZGcHtXusIwUkJcfD/exec");}catch(e){}</script>
@@ -155,11 +150,6 @@ function ritaSvg(L){
   const spoke=(pts,d)=>{const RS=(d===mk0)?WALLR:RINGR;const dv=[d.c[0]-pal.c[0],d.c[1]-pal.c[1]],dl=Math.hypot(dv[0],dv[1])||1,dir=[dv[0]/dl,dv[1]/dl],o=[[pal.c[0]+dir[0]*RS,pal.c[1]+dir[1]*RS]];
     for(const p of pts){const t=(p[0]-pal.c[0])*dir[0]+(p[1]-pal.c[1])*dir[1];if(t<=RS+2)continue;const q=[pal.c[0]+dir[0]*t,pal.c[1]+dir[1]*t],w=Math.min(1,Math.max(0,(t-460)/220));o.push([q[0]+(p[0]-q[0])*w,q[1]+(p[1]-q[1])*w]);}return o;};
   L.vag=edges.map(e=>{let pts=bojd(e[0],e[1],0.045);if(RINGR&&e[0]===pal.c){const d=D.find(x=>x.c===e[1]);if(d)pts=spoke(pts,d);}return{pts,w:7,h:1};}).concat(lr.map(r=>({pts:r.pts,w:7,h:1})));
-  if(RINGR)for(const d of D){if(d.typ!=="hamn")continue;const uv=[pal.c[0]-d.c[0],pal.c[1]-d.c[1]],ul=Math.hypot(uv[0],uv[1])||1,ux=uv[0]/ul,uy=uv[1]/ul,
-    inBox=p=>{const a=(p[0]-d.c[0])*ux+(p[1]-d.c[1])*uy,b=-(p[0]-d.c[0])*uy+(p[1]-d.c[1])*ux;return a>-118&&a<68&&Math.abs(b)<90;};
-    const cut=pts=>{const q=[];for(let i=0;i<pts.length;i++){if(!inBox(pts[i])){q.push(pts[i]);continue;}if(q.length&&!inBox(q[q.length-1])){let lo=q[q.length-1],hi=pts[i];for(let k=0;k<14;k++){const m=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2];if(inBox(m))hi=m;else lo=m;}q.push(lo);}break;}return q;};
-    L.vag.forEach(l=>{const p=l.pts;if(!p.length)return;const near=(x)=>Math.hypot(x[0]-d.c[0],x[1]-d.c[1])<30;
-      if(near(p[p.length-1])){const r=cut(p);if(r.length>1)l.pts=r;}else if(near(p[0])){const r=cut(p.slice().reverse());if(r.length>1)l.pts=r.reverse();}});}
   if(RINGR&&ring.length){const mk=mk0,ax=[mk.c[0]-pal.c[0],mk.c[1]-pal.c[1]],al=Math.hypot(ax[0],ax[1])||1,a0=Math.atan2(ax[1],ax[0]),rp=[];
     for(let k=0;k<=48;k++){const t=a0+k*Math.PI*2/48;rp.push([pal.c[0]+Math.cos(t)*RINGR,pal.c[1]+Math.sin(t)*RINGR]);}
     L.vag.push({pts:rp,w:7,h:1});L.karna={ax:[ax[0]/al,ax[1]/al],pal};window.PALATS={c:pal.c,u:[ax[0]/al,ax[1]/al],R:KARNA.RING,d:D.indexOf(pal)};}
@@ -168,6 +158,12 @@ function ritaSvg(L){
     const p0=a.c,p1=b.c,bp=bojd(p0,p1,0.06);let run=[];
     const fl=()=>{if(run.length>2)L.vag.push({pts:run,w:5.5});run=[];};
     for(const p of bp){if(inSea(p)||inRiv(p))fl();else run.push(p);}fl();}));}
+  if(RINGR)for(const d of D){if(d===pal||d.lant)continue;const uv=[pal.c[0]-d.c[0],pal.c[1]-d.c[1]],ul=Math.hypot(uv[0],uv[1])||1,ux=uv[0]/ul,uy=uv[1]/ul,
+    ka=d.typ!=="hamn"?KARNA.skapa({typ:d.typ,O:d.c,u:[ux,uy],poly:d.poly}):null,
+    inBox=p=>{if(ka)return ka.zoneHit([p]);const a=(p[0]-d.c[0])*ux+(p[1]-d.c[1])*uy,b=-(p[0]-d.c[0])*uy+(p[1]-d.c[1])*ux;return a>-118&&a<68&&Math.abs(b)<90;};
+    const cut=pts=>{const q=[];for(let i=0;i<pts.length;i++){if(!inBox(pts[i])){q.push(pts[i]);continue;}if(q.length&&!inBox(q[q.length-1])){let lo=q[q.length-1],hi=pts[i];for(let k=0;k<14;k++){const m=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2];if(inBox(m))hi=m;else lo=m;}q.push(lo);}break;}return q;};
+    L.vag.forEach(l=>{const p=l.pts;if(!p.length)return;const near=(x)=>Math.hypot(x[0]-d.c[0],x[1]-d.c[1])<30;
+      if(near(p[p.length-1])){const r=cut(p);if(r.length>1)l.pts=r;}else if(near(p[0])){const r=cut(p.slice().reverse());if(r.length>1)l.pts=r.reverse();}});}
 
   let brs="";
   for(const b of bridges){const l=Math.hypot(b.d[0],b.d[1]),ux=b.d[0]/l,uy=b.d[1]/l,nx=-uy,ny=ux,q=[[-b.hw-40,-24],[b.hw+40,-24],[b.hw+40,24],[-b.hw-40,24]].map(([a,c])=>[b.c[0]+ux*a+nx*c,b.c[1]+uy*a+ny*c]);
@@ -275,7 +271,7 @@ function ritaSvg(L){
   s+=`<g id="ovA">`+mkMur(1)+`</g><g id="ovB" style="display:none">`+mkMur(0.36)+`</g>`;
   // etiketter
   s+=`<g id="lbls">`;
-  D.forEach(d=>{s+=`<text class="lbl" x="${d.mid[0].toFixed(0)}" y="${(d.mid[1]-6).toFixed(0)}" font-size="64">${d.namn}</text><text class="lbl" x="${d.mid[0].toFixed(0)}" y="${(d.mid[1]+58).toFixed(0)}" font-size="46" style="font-weight:600">${d.inv.toLocaleString("sv-SE")} inv.</text>`;});
+  D.forEach(d=>{s+=`<text class="lbl" x="${d.mid[0].toFixed(0)}" y="${(d.mid[1]+22).toFixed(0)}" font-size="80">${d.namn}</text>`;});
   s+=`</g>`;
   s+=`<text class="lbl" x="${(dR[0]*(rOff(-1500)+rHW(-1500)+90)+pR[0]*-1500).toFixed(0)}" y="${(dR[1]*(rOff(-1500)+rHW(-1500)+90)+pR[1]*-1500).toFixed(0)}" font-size="56">Flod</text>`;
   s+=`<g pointer-events="none"><rect x="-2650" y="2150" width="1000" height="14" fill="#2b2415"/><text class="lbl" x="-2150" y="2110" font-size="52">1 km</text></g>`;
@@ -286,9 +282,8 @@ function visa(city){
   CITY=city;CACHE={};BIDS={};REG=null;if(window.nollstallInv)nollstallInv();LAY=bygg(city);const w=document.getElementById("kartw");w.innerHTML=ritaSvg(LAY);laggTillLant();
   const zb=document.createElement("div");zb.id="zb";[["+",1.4],["−",1/1.4],["⟲",0]].forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{if(!f){V=V0.slice();ap();lod();}else zoom(f,.5,.5);};zb.appendChild(b);});w.appendChild(zb);
   V0=w.querySelector("svg").getAttribute("viewBox").split(" ").map(Number);V=V0.slice();
-  const tot=city.stadsdelar.reduce((a,d)=>a+d.inv,0);
-  document.getElementById("info").innerHTML=`<h3>${city.namn}</h3>Invånare: <b>${tot.toLocaleString("sv-SE")}</b> i ${city.stadsdelar.length} stadsdelar<br>Hav kl ${city.havKl} · flod kl ${city.flodKl} · landvägar kl ${city.landvagar.join(" och kl ")} · farled kl ${city.farledKl}<div style="margin-top:8px">`+Object.entries(TYPER).filter(([k])=>city.stadsdelar.some(d=>d.typ===k)).map(([k,v])=>`<span style="margin-right:10px;white-space:nowrap"><span class="sw" style="background:${v.farg}"></span>${v.namn}</span>`).join("")+`</div>`;
-  document.getElementById("spec").value=JSON.stringify(city,null,1);SEL=-1;
+  const st=document.createElement("div");st.id="status";w.appendChild(st);document.getElementById("valt").style.display="none";
+  SEL=-1;
 }
 
 let CACHE={},LODT=null,BUSY=false;
@@ -317,16 +312,24 @@ function vagLager(){const P=a=>a.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).joi
   for(const l of snap)o+=`<polyline points="${P(l.pts)}" fill="none" stroke="#f3e9c9" stroke-width="${l.w*2}" stroke-linecap="round" stroke-linejoin="round"/>`;
   return `<g id="gv" pointer-events="none">${o}</g>`;}
 function zoomTill(i){const d=LAY.D[i];V=[d.c[0]-700,d.c[1]-600,1400,1200];ap();lodNu();}
-function visaFakta(i){const el=document.getElementById("faktd");if(!el)return;const c=CACHE[i];el.innerHTML=c?`<small>Skapade kvarter: ca ${Math.round((c.info.hus||0)*3.6).toLocaleString("sv-SE")} invånare i ${c.info.hus} bostadshus, ${c.info.torg} torg.</small>`:"";}
+// Ett enda invånarantal: de personer som faktiskt finns i staden (räknas när alla hushåll är skapade)
+let FOLK=null;const FOLKK="vh_folk_"+(window.STADSNAMN||"stad");try{FOLK=JSON.parse(localStorage.getItem(FOLKK)||"null");}catch(e){}
+function visaFolk(){const el=document.getElementById("folkant");if(el&&FOLK){const t=Object.values(FOLK).reduce((a,b)=>a+b,0);el.textContent=t.toLocaleString("sv-SE")+" invånare";el.title="varav "+(FOLK.lant||0).toLocaleString("sv-SE")+" på gårdarna utanför muren";}if(SEL>=0&&document.getElementById("valt").style.display!=="none")valj(SEL);}
+window.raknaFolk=()=>{const o={};LAY.D.forEach((d,di)=>{let n=0;for(const id of idLista(di))n+=(HUSH[id]||[]).length;o[d.id]=n;});FOLK=o;try{localStorage.setItem(FOLKK,JSON.stringify(o));}catch(e){}visaFolk();};
 // zoom och förflyttning
 let V=null,V0=null;
 function ap(){const e=document.querySelector("#kartw svg");if(e)e.setAttribute("viewBox",V.map(x=>x.toFixed(1)).join(" "));}
 function zoom(f,fx,fy){const nw=Math.max(V0[2]/80,Math.min(V0[2]*1.3,V[2]/f)),k=nw/V[2];V[0]+=(V[2]-nw)*fx;V[1]+=(V[3]-V[3]*k)*fy;V[3]*=k;V[2]=nw;ap();lod();}
 (function(){const w=document.getElementById("kartw");let dr=null,dn=null;
+ // två fingrar: nyp för att zooma
+ const PT=new Map();let nyp=0;
+ const slut=ev=>{PT.delete(ev.pointerId);if(PT.size<2)nyp=0;};w.addEventListener("pointercancel",ev=>{slut(ev);dr=null;dn=null;});
  w.addEventListener("wheel",ev=>{ev.preventDefault();const r=w.querySelector("svg").getBoundingClientRect();zoom(ev.deltaY<0?1.25:1/1.25,(ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height);},{passive:false});
- w.addEventListener("pointerdown",ev=>{if(ev.target.closest("#zb"))return;dr=[ev.clientX,ev.clientY];dn=dr.slice();w.setPointerCapture(ev.pointerId);});
- w.addEventListener("pointermove",ev=>{if(!dr)return;const r=w.querySelector("svg").getBoundingClientRect();V[0]-=(ev.clientX-dr[0])*V[2]/r.width;V[1]-=(ev.clientY-dr[1])*V[3]/r.height;dr=[ev.clientX,ev.clientY];ap();lod();});
- w.addEventListener("pointerup",ev=>{if(dn&&Math.hypot(ev.clientX-dn[0],ev.clientY-dn[1])<5){const e=document.elementFromPoint(ev.clientX,ev.clientY);klickKarta(ev,e);}dr=null;dn=null;});
+ w.addEventListener("pointerdown",ev=>{if(ev.target.closest("#zb"))return;PT.set(ev.pointerId,[ev.clientX,ev.clientY]);if(PT.size>1){dr=null;dn=null;w.setPointerCapture(ev.pointerId);return;}dr=[ev.clientX,ev.clientY];dn=dr.slice();w.setPointerCapture(ev.pointerId);});
+ w.addEventListener("pointermove",ev=>{if(PT.has(ev.pointerId))PT.set(ev.pointerId,[ev.clientX,ev.clientY]);
+  if(PT.size===2){const [A,B]=[...PT.values()],d=Math.hypot(A[0]-B[0],A[1]-B[1]),r=w.querySelector("svg").getBoundingClientRect();if(nyp>0&&d>0)zoom(d/nyp,((A[0]+B[0])/2-r.left)/r.width,((A[1]+B[1])/2-r.top)/r.height);nyp=d;return;}
+  if(!dr)return;const r=w.querySelector("svg").getBoundingClientRect();V[0]-=(ev.clientX-dr[0])*V[2]/r.width;V[1]-=(ev.clientY-dr[1])*V[3]/r.height;dr=[ev.clientX,ev.clientY];ap();lod();});
+ w.addEventListener("pointerup",ev=>{slut(ev);if(dn&&Math.hypot(ev.clientX-dn[0],ev.clientY-dn[1])<5){const e=document.elementFromPoint(ev.clientX,ev.clientY);klickKarta(ev,e);}dr=null;dn=null;});
  w.addEventListener("dblclick",()=>{V=V0.slice();ap();lod();});})();
 function klickKarta(ev,e){if(!e)return;if(e.classList&&e.classList.contains("fp")&&window.klickFolk){klickFolk(e);return;}
   if(e.classList.contains("dist")){valj(+e.dataset.i);return;}
@@ -337,15 +340,10 @@ function klickKarta(ev,e){if(!e)return;if(e.classList&&e.classList.contains("fp"
     else{const hit=LAY.D.findIndex(d=>inPoly(wp,d.poly));if(hit>=0)valj(hit);}}}
 function grannar(i){const L=LAY,d=L.D[i];return L.D.filter((e,j)=>j!==i&&len(e.c,d.c)<L.S*1.2);}
 function valj(i){SEL=i;const d=LAY.D[i],T=TYPER[d.typ];document.querySelectorAll(".dist").forEach(e=>e.classList.toggle("sel",+e.dataset.i===i));
-  const gr=grannar(i).map(e=>e.namn).join(", ");
-  document.getElementById("valt").innerHTML=`<h3>${d.namn}</h3><span class="sw" style="background:${T.farg}"></span>${T.namn} · <b>${d.inv.toLocaleString("sv-SE")}</b> invånare<br>${T.txt}<br><small>Grannar: ${gr||"–"}</small><br><button id="zt">Zooma in och visa kvarteren</button><button class="sec" id="opn">Egen karta</button><div id="faktd"></div><br><small>Kvarteren skapas när du zoomar in. Samma stadsdel ger alltid samma kvarter, och gatorna fortsätter över gränserna.</small>`;
-  document.getElementById("opn").onclick=()=>oppna(i);document.getElementById("zt").onclick=()=>zoomTill(i);visaFakta(i);}
+  const el=document.getElementById("valt"),n=FOLK&&FOLK[d.id];document.getElementById("bygg").style.display="none";el.style.display="";
+  el.innerHTML=`<button class="sec sm stg" title="Stäng">✕</button><h3>${d.namn}</h3>${T?T.txt:"Gårdar och åkrar utanför stadsmuren."}${n?`<br><small>${n.toLocaleString("sv-SE")} invånare</small>`:""}${V[2]>1500?`<br><button class="sm" id="zt">Visa kvarteren</button>`:""}`;
+  el.querySelector(".stg").onclick=()=>{el.style.display="none";document.querySelectorAll(".dist.sel").forEach(e=>e.classList.remove("sel"));};
+  const z=document.getElementById("zt");if(z)z.onclick=()=>{zoomTill(i);valj(i);};}
 function seedOf(str){let h=0;for(const c of str)h=(h*31+c.charCodeAt(0))%9973;return h+1;}
-function oppna(i){const L=LAY,d=L.D[i],vatt=d.poly.some(p=>L.inSea(p))||d.poly.some(p=>L.inSea([p[0]*1.0,p[1]*1.0]));
-  const hours=[...new Set(grannar(i).map(e=>{const a=Math.atan2(e.c[0]-d.c[0],-(e.c[1]-d.c[1]));let h=Math.round(((a*180/Math.PI+360)%360)/30);return h===0?12:h;}))];
-  const sp={namn:d.namn,inv:d.inv,seed:seedOf(CITY.namn+d.id),stadsdel:d.typ,vatten:vatt?"ja":"nej",dirW:CITY.havKl,mur:"ingen",torn:0,akrar:0,zoom:"nara",embed:true,vagar:hours.length?hours:[6],berg:"nej"};
-  document.getElementById("fr").src="stadsbyggare.html#spec="+encodeURIComponent(JSON.stringify(sp));document.getElementById("modal").style.display="block";}
-document.getElementById("stang").onclick=()=>{document.getElementById("modal").style.display="none";document.getElementById("fr").src="about:blank";};
-document.getElementById("uppd").onclick=()=>{try{visa(JSON.parse(document.getElementById("spec").value));}catch(e){alert("Kunde inte läsa texten: "+e.message);}};
-visa(SAST);
+visa(SAST);visaFolk();
 </script></body></html>

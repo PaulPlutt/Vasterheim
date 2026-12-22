@@ -36,6 +36,7 @@ function skapa(K){
     const R=RING;
     const disc=[];for(let k=0;k<40;k++){const t=k/40*Math.PI*2;disc.push([Math.cos(t)*(R-8),Math.sin(t)*(R-8)]);}
     ZP(disc,"lawn");
+    svg+=sCirc(0,0,R+5,FARG.lawn);
     Z(R-8,430,-64,64,"alle");
     const forg=[[-39,-46],[150,-62],[150,62],[-39,46]];
     const trp=[[-96,-92],[-96,92],[-136,92],[-172,56],[-172,-56],[-136,-92]];
@@ -189,7 +190,8 @@ function skapa(K){
 
   const blockCell=(c,ctr)=>{for(const z of zon){if(!z.block)continue;if(inPoly(ctr,z.poly))return z;let n=0;for(const p of c)if(inPoly(p,z.poly))n++;if(n>=3)return z;}return null;};
   const zoneHit=(P)=>{for(const z of zon){if(!z.block)continue;for(const p of P)if(inPoly(p,z.poly))return true;for(const p of z.poly)if(inPoly(p,P))return true;}return false;};
-  return{zon,fast,vagar,trad,segs,skip,pc,pcR,svg,blockCell,zoneHit,minD:typ==="palats"?RING+60:0,band:typ==="palats"?{O:K.O,r0:RING-6,r1:RING+34}:null};
+  const FR={marknad:84,garnison:78,kakstad:48,hantverk:48,hamn:52,borgare:0}[typ]||0;
+  return{folkR:FR||pcR,zon,fast,vagar,trad,segs,skip,pc,pcR,svg,blockCell,zoneHit,minD:typ==="palats"?RING+60:0,band:typ==="palats"?{O:K.O,r0:RING-6,r1:RING+34}:null};
 }
 window.KARNA={RING,skapa};
 })();

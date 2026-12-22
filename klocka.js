@@ -4,6 +4,9 @@
 const TIDK="vh_tid_"+(window.STADSNAMN||"stad");
 function torgNar(d,pos){const all=[];LAY.D.forEach((dd,di)=>{const tp=CACHE[di]&&CACHE[di].info&&CACHE[di].info.torgPos;if(tp)tp.forEach(t=>all.push({x:t[0],y:t[1],r:t[2],d:di}));});
   let best=null,bd=1e18;for(const t of all){const q=Math.hypot(t.x-pos.x,t.y-pos.y)+(t.d===d?-300:0);if(q<bd){bd=q;best=t;}}return best;}
+// hälften av bönderna säljer på närmaste torg, resten sprids på stadens övriga torg (större torg får fler)
+let BT=null;function bondTorg(p,home){const k=p.hem+"|btorg";if(hsh(k)<.5)return torgNar(-1,home);if(!BT){BT=[];let s=0;LAY.D.forEach((dd,di)=>{if(dd.lant||dd.typ==="palats")return;((CACHE[di]&&CACHE[di].info.torgPos)||[]).forEach(t=>{s+=t[2]*t[2];BT.push([s,{x:t[0],y:t[1],r:t[2],d:di}]);});});BT.s=s;}
+  const v=hsh(k+"2")*BT.s;for(const q of BT)if(v<=q[0])return q[1];return torgNar(-1,home);}
 const VDAG=["Måndag","Tisdag","Onsdag","Torsdag","Fredag","Lördag","Söndag"];
 const MAN=["Januari","Februari","Mars","April","Maj","Juni","Juli","Augusti","September","Oktober","November","December"];
 const S={min:420,dag:1,fart:0,dir:1,visa:true,d0:90,w0:0,ar0:412};
@@ -35,42 +38,38 @@ const EV_STD=[
  {key:"ran",namn:"Rån / brott",ikon:"🗡",effekt:"inomhus",radie:160,dur:60,andel:.5,vakter:true,synlig:false,txt:"har sökt skydd inomhus efter ett brott"},
  {key:"fest",namn:"Fest / spektakel",ikon:"🎪",effekt:"samling",radie:320,dur:180,andel:.5,vakter:false,synlig:true,txt:"har samlats för festligheterna"},
  {key:"kung",namn:"Kungligt besök",ikon:"👑",effekt:"samling",radie:300,dur:150,andel:.55,vakter:true,synlig:true,txt:"har samlats för att se det kungliga besöket"},
- {key:"kol_kvall",namn:"Gladiatorspel (kväll)",ikon:"⚔️",effekt:"samling",radie:420,dur:180,andel:.12,vakter:true,synlig:true,kol:true,txt:"är på Kolosseum för gladiatorspelen"},
- {key:"kol_dag",namn:"Tornerspel (en dag)",ikon:"🏇",effekt:"samling",radie:700,dur:480,andel:.25,vakter:true,synlig:true,kol:true,txt:"tittar på tornerspelet vid Kolosseum"},
- {key:"kol_3",namn:"Turnering (3 dagar)",ikon:"🏆",effekt:"samling",radie:900,dur:4320,andel:.3,vakter:true,synlig:true,kol:true,dagtid:[600,1080],txt:"är på turneringen vid Kolosseum"},
- {key:"fest_3",namn:"Festival (3 dagar)",ikon:"🎊",effekt:"samling",radie:450,dur:4320,andel:.35,vakter:false,synlig:true,dagtid:[660,1380],txt:"firar på festivalen"},
- {key:"fest_5",namn:"Festival (5 dagar)",ikon:"🎉",effekt:"samling",radie:450,dur:7200,andel:.3,vakter:false,synlig:true,dagtid:[660,1380],txt:"firar på festivalen"},
- {key:"fest_7",namn:"Festival (7 dagar)",ikon:"🎆",effekt:"samling",radie:500,dur:10080,andel:.3,vakter:true,synlig:true,dagtid:[660,1380],txt:"firar på den stora festivalen"},
+ {key:"kol_kvall",hem:.035,namn:"Gladiatorspel (kväll)",ikon:"⚔️",effekt:"samling",radie:420,dur:180,andel:.12,vakter:true,synlig:true,kol:true,txt:"är på Kolosseum för gladiatorspelen"},
+ {key:"kol_dag",hem:.04,namn:"Tornerspel (en dag)",ikon:"🏇",effekt:"samling",radie:700,dur:480,andel:.25,vakter:true,synlig:true,kol:true,txt:"tittar på tornerspelet vid Kolosseum"},
+ {key:"kol_3",hem:.05,namn:"Turnering (3 dagar)",ikon:"🏆",effekt:"samling",radie:900,dur:4320,andel:.3,vakter:true,synlig:true,kol:true,dagtid:[600,1080],txt:"är på turneringen vid Kolosseum"},
+ {key:"fest_3",hem:.05,namn:"Festival (3 dagar)",ikon:"🎊",effekt:"samling",radie:450,dur:4320,andel:.35,vakter:false,synlig:true,dagtid:[660,1380],txt:"firar på festivalen"},
+ {key:"fest_5",hem:.06,namn:"Festival (5 dagar)",ikon:"🎉",effekt:"samling",radie:450,dur:7200,andel:.3,vakter:false,synlig:true,dagtid:[660,1380],txt:"firar på festivalen"},
+ {key:"fest_7",hem:.08,namn:"Festival (7 dagar)",ikon:"🎆",effekt:"samling",radie:500,dur:10080,andel:.3,vakter:true,synlig:true,dagtid:[660,1380],txt:"firar på den stora festivalen"},
  {key:"avstang",namn:"Avstängt område",ikon:"⛔",effekt:"ingen",radie:150,dur:240,andel:0,vakter:true,synlig:true,txt:""}];
 const evTyper=()=>EV_STD.concat(ST.typer||[]);
 const typDef=k=>evTyper().find(t=>t.key===k);
 let stT=0;
 function publicera(){ST.ver=NOWS();stT=performance.now();try{localStorage.setItem(STK,JSON.stringify(ST));}catch(e){}pushST();}
 function klSatt(patch,kal){if(SPELARE)return;const tot=klTot();ST.klocka=Object.assign({},ST.klocka,{tot0:tot,t0:NOWS()},patch);if(patch.tot!=null){ST.klocka.tot0=Math.max(0,patch.tot);delete ST.klocka.tot;}if(kal)ST.kal=kal;tillampaKlocka();publicera();}
-let synkSt="",ARM=null;
+let synkSt="",ARM=null,EVV="samling";
 async function pushST(){const u=SYNKU();if(!u||SPELARE)return;try{const t0=Date.now();const r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({a:"tillstand",stad:window.STADSNAMN,kod:localStorage.getItem(DMK)||"",state:ST})});const j=await r.json();settOff(j,t0);synkSt=j.ok===false?"⚠ "+(j.fel||"Servern nekade"):"✔ delad";}catch(e){synkSt="⚠ ingen kontakt";}}
 async function pollST(){const u=SYNKU();if(!u)return;try{const t0=Date.now();const r=await fetch(u+(u.includes("?")?"&":"?")+"a=tillstand&stad="+encodeURIComponent(window.STADSNAMN));const j=await r.json();settOff(j,t0);if(j.state&&j.state.ver>ST.ver&&performance.now()-stT>1500){ST=j.state;ST.typer=ST.typer||[];ST.handelser=ST.handelser||[];try{localStorage.setItem(STK,JSON.stringify(ST));}catch(e){}tillampaKlocka();urvalNu=true;handUI();}synkSt=SPELARE?"✔ följer DM:ens klocka":"✔ delad";}catch(e){synkSt="⚠ ingen kontakt";}}
-setInterval(pollST,2500);
+setInterval(()=>{if(!document.hidden)pollST();},2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollST();});
 const hh=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");};
-const FARTER=[["0,05 min/s (mycket långsamt)",.05],["0,1 min/s",.1],["0,25 min/s",.25],["0,5 min/s",.5],["1 min/s",1],["2 min/s",2],["5 min/s",5],["20 min/s",20],["1 tim/s",60]];
+const FARTER=[["0,05 min/s",.05],["0,1 min/s",.1],["0,25 min/s",.25],["0,5 min/s",.5],["1 min/s",1],["2 min/s",2],["5 min/s",5],["20 min/s",20],["1 tim/s",60]];
 // ---------- UI ----------
 const sp=document.getElementById("sparat");
-if(sp){sp.insertAdjacentHTML("beforebegin",`<div class="box" id="klocka"><h3>Klocka</h3>
- <div style="display:flex;align-items:baseline;gap:10px"><span id="kl_tid" style="font:600 28px system-ui">07:00</span><small id="kl_dag">Dag 1</small></div>
+if(sp){sp.insertAdjacentHTML("beforebegin",`<div class="box" id="klocka">
+ <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span id="kl_tid" style="font:600 28px system-ui">07:00</span><span id="kl_dag">Dag 1</span></div>
  <div id="kl_kal" style="font-size:13px;line-height:1.4;color:#cde"></div>
- <details style="font-size:13px"><summary>Ställ in datum</summary><div style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0"><select id="kl_man" style="background:#26241f;color:#eee;border:1px solid #666;border-radius:6px;padding:4px">${MAN.map((m,i)=>`<option value="${i}">${m}</option>`).join("")}</select><input id="kl_dom" type="number" min="1" max="30" value="1" style="width:56px;background:#26241f;color:#eee;border:1px solid #666;border-radius:6px"><input id="kl_ar" type="number" value="412" style="width:70px;background:#26241f;color:#eee;border:1px solid #666;border-radius:6px"><select id="kl_vd" style="background:#26241f;color:#eee;border:1px solid #666;border-radius:6px;padding:4px">${VDAG.map((m,i)=>`<option value="${i}">${m}</option>`).join("")}</select><button class="sec sm" id="kl_setd">Sätt datum</button></div></details>
- <input type="range" id="kl_sl" min="0" max="1439" step="1" style="width:100%">
- <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0"><button class="sm" id="kl_play">▶ Starta</button><select id="kl_fart" style="background:#26241f;color:#eee;border:1px solid #666;border-radius:6px;padding:5px">${FARTER.map((f,i)=>`<option value="${f[1]}"${i===2?" selected":""}>${f[0]}</option>`).join("")}</select>
- <label style="font-size:13px"><input type="checkbox" id="kl_back"> baklänges</label></div>
- <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sec sm" data-h="-60">−1 tim</button><button class="sec sm" data-h="60">+1 tim</button><button class="sec sm" data-set="360">06:00</button><button class="sec sm" data-set="720">12:00</button><button class="sec sm" data-set="1080">18:00</button><button class="sec sm" data-set="1380">23:00</button></div>
- <label style="font-size:13px;display:block;margin-top:4px"><input type="checkbox" id="kl_vis" checked> Visa människor (zooma in)</label>
-<small id="kl_info"></small><br><small id="kl_syn" style="color:#9ec"></small>
- <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="sec sm" id="kl_spl">🔗 Kopiera spelarlänk</button><button class="sec sm" id="kl_kod">🔑 DM-kod</button></div>
- <div id="kl_hpag" style="margin-top:6px;font-size:13px"></div>
- <div style="margin-top:6px"><button class="sec sm" id="kl_mark">🧺 Marknadsöversikt</button><div id="kl_marklist" style="display:none;margin-top:6px;font-size:13px"></div></div></div>`);}
+ <div class="dmk"><input type="range" id="kl_sl" min="0" max="1439" step="1" style="width:100%">
+ <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="sm" id="kl_play" style="margin:0">▶ Starta</button><select id="kl_fart" title="Hur snabbt tiden går" style="SEL">${FARTER.map((f,i)=>`<option value="${f[1]}"${i===2?" selected":""}>${f[0]}</option>`).join("")}</select><button class="sec sm" data-h="-60" style="margin:0">−1 tim</button><button class="sec sm" data-h="60" style="margin:0">+1 tim</button></div>
+ <details style="font-size:13px;margin-top:6px"><summary>Datum och riktning</summary><div style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0"><select id="kl_vd" style="SEL">${VDAG.map((m,i)=>`<option value="${i}">${m}</option>`).join("")}</select><input id="kl_dom" type="number" min="1" max="30" value="1" style="width:56px;SEL"><select id="kl_man" style="SEL">${MAN.map((m,i)=>`<option value="${i}">${m}</option>`).join("")}</select><input id="kl_ar" type="number" value="412" style="width:70px;SEL"><button class="sec sm" id="kl_setd" style="margin:0">Sätt datum</button></div>
+ <label><input type="checkbox" id="kl_back"> Låt tiden gå baklänges</label></details></div>
+ <small id="kl_info" style="display:block;margin-top:4px"></small><small id="kl_syn" style="display:block;color:#f2c94c"></small>
+ <div id="kl_hpag" style="font-size:13px"></div></div>`.replace(/SEL/g,"background:#26241f;color:#eee;border:1px solid #666;border-radius:6px;padding:5px"));}
 const $=id=>document.getElementById(id);
-if(SPELARE){const st=document.createElement("style");st.textContent="#klocka.sp #kl_sl,#klocka.sp #kl_play,#klocka.sp #kl_fart,#klocka.sp label:has(#kl_back),#klocka.sp [data-h],#klocka.sp [data-set],#klocka.sp details,#klocka.sp #kl_spl,#klocka.sp #kl_kod{display:none!important}";document.head.appendChild(st);}
-function visaTid(){const t=$("kl_tid");if(!t)return;t.textContent=hh(S.min);const di=dagInfo(S.dag);$("kl_dag").textContent=VDAG[di.wd]+" "+di.dom+" "+MAN[di.mo].toLowerCase()+", år "+di.ar;$("kl_sl").value=Math.floor(S.min)%1440;const pb=$("kl_play");if(pb)pb.textContent=ST.klocka.kor?"⏸ Paus":"▶ Starta";const sy=$("kl_syn");if(sy)sy.textContent=SYNKU()?synkSt:"Lokal klocka (ingen delad synk)";
+if(SPELARE){const st=document.createElement("style");st.textContent="#klocka .dmk,#handbox,#instbox{display:none!important}";document.head.appendChild(st);}
+function visaTid(){const t=$("kl_tid");if(!t)return;t.textContent=hh(S.min);const di=dagInfo(S.dag);$("kl_dag").textContent=VDAG[di.wd]+" "+di.dom+" "+MAN[di.mo].toLowerCase()+", år "+di.ar;$("kl_sl").value=Math.floor(S.min)%1440;const pb=$("kl_play");if(pb)pb.textContent=ST.klocka.kor?"⏸ Paus":"▶ Starta";const sy=$("kl_syn");if(sy){const tx=!SYNKU()?"Klockan delas inte med spelarna":/^⚠/.test(synkSt)?synkSt+" med delningen":"";if(sy.textContent!==tx)sy.textContent=tx;}
   const k=$("kl_kal");if(k)k.innerHTML=`${{vinter:"❄ Vinter",vår:"🌱 Vår",sommar:"☀ Sommar",höst:"🍂 Höst"}[di.sa]} · ☀ upp ${hh(di.up)}, ner ${hh(di.down)}`+(di.hog?`<br><b style="color:#f2c94c">🎉 ${di.hog.namn}</b> <small>(${{fest:"fest, allt stängt",festival:(di.hog.dn===1||di.hog.dn===di.hog.dt?"festivaldag, allt stängt":"festival, öppet men fest på kvällen"),spel:"spel vid Kolosseum",helg:"helgdag",marknad:"stor marknadsdag"}[di.hog.typ]+(di.hog.dt>1?" – dag "+di.hog.dn+" av "+di.hog.dt:"")})</small>`:"");}
 function sattTid(m){klSatt({tot:(S.dag-1)*1440+((m%1440)+1440)%1440});urvalNu=true;visaTid();}
 if(sp){$("kl_play").onclick=()=>{klSatt({kor:!ST.klocka.kor,fart:+$("kl_fart").value});};
@@ -80,8 +79,7 @@ if(sp){$("kl_play").onclick=()=>{klSatt({kor:!ST.klocka.kor,fart:+$("kl_fart").v
  $("kl_setd").onclick=()=>{const mo=+$("kl_man").value,dom=Math.max(1,Math.min(30,+$("kl_dom").value||1)),ar=+$("kl_ar").value||412,wdn=+$("kl_vd").value;let d0=((mo*30+dom-1)-(S.dag-1))%360;if(d0<0)d0+=360;const ar0=ar-Math.floor((S.dag-1+d0)/360),w0=((wdn-(S.dag-1))%7+7)%7;klSatt({},{d0,w0,ar0});urvalNu=true;visaTid();};
  $("kl_vis").onchange=()=>{S.visa=$("kl_vis").checked;urvalNu=true;};
  document.querySelectorAll("#klocka [data-h]").forEach(b=>b.onclick=()=>klSatt({tot:klTot()+ +b.dataset.h}));
- document.querySelectorAll("#klocka [data-set]").forEach(b=>b.onclick=()=>sattTid(+b.dataset.set));
- $("kl_spl").onclick=()=>{const u=SYNKU(),l=location.origin+location.pathname+"?spelare"+(u?"&sync="+encodeURIComponent(u):"");try{navigator.clipboard.writeText(l);}catch(e){}prompt(u?"Spelarlänk (kopierad). Spelarna följer din klocka:":"Spelarlänk. OBS: delad synk är inte påslagen (knappen 'Delad synk…'), så klockan delas inte än:",l);};
+ $("kl_spl").onclick=()=>{const u=SYNKU(),l=location.origin+location.pathname+"?spelare"+(u?"&sync="+encodeURIComponent(u):"");try{navigator.clipboard.writeText(l);}catch(e){}prompt(u?"Spelarlänk (kopierad). Spelarna följer din klocka:":"Spelarlänk. OBS: delad synk är inte påslagen (Inställningar > Delad synk), så klockan delas inte än:",l);};
  $("kl_kod").onclick=()=>{const k=prompt("DM-kod (samma som du satt som DMKOD i Apps Script; tomt = ingen):",localStorage.getItem(DMK)||"");if(k===null)return;try{localStorage.setItem(DMK,k.trim());}catch(e){}publicera();};
  if(SPELARE)document.getElementById("klocka").classList.add("sp");visaTid();handUI();}
 // ---------- gatunät ----------
@@ -125,7 +123,7 @@ function along(P,f){if(!P||P.len<1e-6)return null;const s=Math.max(0,Math.min(1,
 // ---------- platser: butiker och krogar per stadsdel ----------
 let LST=null;
 function lista(){if(LST)return LST;LST={shop:[],krog:[],lager:[],tempel:[],hall:[],vakt:[],kol:[]};LAY.D.forEach((d,di)=>{const ids=idLista(di);LST.shop[di]=[];LST.krog[di]=[];LST.lager[di]=[];LST.tempel[di]=[];LST.hall[di]=[];LST.vakt[di]=[];CACHE[di].bygg.forEach((b,i)=>{const o={x:b.x,y:b.y,hus:ids[i]};
-  if(b.typ==="Handel")LST.shop[di].push(o);else if(b.typ==="Taverna"||b.typ==="Värdshus")LST.krog[di].push(o);else if(b.typ==="Lager")LST.lager[di].push(o);else if(b.typ==="Religiös")LST.tempel[di].push(o);if(/^Marknadshall/.test(b.namn))LST.hall[di].push(o);if(/^Kolosseum/.test(b.namn))LST.kol.push({x:b.x,y:b.y,hus:ids[i],d:di});if(b.typ==="Vakt"||/^(Kasern|Fästning|Exercishall|Kejserlig vakthall|Garnisonsfängelse)/.test(b.namn))LST.vakt[di].push(o);});});return LST;}
+  if(b.typ==="Handel")LST.shop[di].push(o);else if(b.typ==="Taverna"||b.typ==="Värdshus")LST.krog[di].push(o);else if(b.typ==="Lager")LST.lager[di].push(o);else if(b.typ==="Religiös")LST.tempel[di].push(o);if(/^Marknadshall/.test(b.namn))LST.hall[di].push(o);if(/^Kolosseum/.test(b.namn))LST.kol.push({x:b.x,y:b.y,hus:ids[i],d:di,poly:b.polygon});if(b.typ==="Vakt"||/^(Kasern|Fästning|Exercishall|Kejserlig vakthall|Garnisonsfängelse)/.test(b.namn))LST.vakt[di].push(o);});});return LST;}
 const narm=(arr,pos,k,R)=>{if(!arr.length)return null;const s=arr.map(o=>[Math.hypot(o.x-pos.x,o.y-pos.y),o]).sort((a,b)=>a[0]-b[0]).slice(0,k);return s[Math.floor(R()*s.length)][1];};
 // ---------- vakthjälpare ----------
 function hsh(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return((h>>>0)%100000)/100000;}
@@ -161,7 +159,7 @@ function plan(p,dag){dag=dag||S.dag;const pc=p._pls||(p._pls={});if(pc[dag])retu
   const krogBesok=(lo,hi,pr,age0,age1)=>{if(a>=age0&&a<=age1&&kat!=="krog"&&cur<hi-30&&R()<pr){const k=narm(L.krog[hd],home,6,R);if(k){const dp=Math.max(cur+10,jit(lo,hi));route(dp,[{pos:{x:k.x,y:k.y,hus:k.hus,d:hd},dwell:Math.min(jit(90,210),Math.max(45,CL-30-dp)),vis:false,tag:"krog",walk:"krog"}]);}}};
   const tempel=()=>{const okT=o=>pa||!inomPal(o.x,o.y);let t=(L.tempel[hd]||[]).find(okT);if(!t){let bd=1e18;for(const l of L.tempel)for(const o of (l||[])){if(!okT(o))continue;const d=Math.hypot(o.x-home.x,o.y-home.y);if(d<bd){bd=d;t=o;}}}return t;};
   const tg=torgNar(hd,home);
-  const stall=tg&&a>=13&&/torgförsäljare/.test(yl)?(()=>{const t=Rs()*6.283,q=Math.sqrt(Rs())*tg.r*0.7;return{x:tg.x+Math.cos(t)*q,y:tg.y+Math.sin(t)*q,hus:null,d:tg.d,torg:true,prod:TORGV[Math.floor(Rs()*TORGV.length)]};})():null;
+  const stall=tg&&a>=13&&/torgförsäljare/.test(yl)?(()=>{const tz=hsh(p.hem+"|"+p.nr+"|stall")<.45?tg:bondTorg({hem:p.hem+"|"+p.nr},home),t=Rs()*6.283,q=Math.sqrt(Rs())*tz.r*0.8;return{x:tz.x+Math.cos(t)*q,y:tz.y+Math.sin(t)*q,hus:null,d:tz.d,torg:true,prod:TORGV[Math.floor(Rs()*TORGV.length)]};})():null;
   if(stall)plats=stall;
   const jordA=kat==="jord"&&a>=13;
   const bt=ar&&ar.hus&&CACHE[ar.d]&&CACHE[ar.d].bygg[ar.i]?CACHE[ar.d].bygg[ar.i].typ:"";
@@ -172,7 +170,7 @@ function plan(p,dag){dag=dag||S.dag;const pc=p._pls||(p._pls={});if(pc[dag])retu
   const palV=!!PL&&pa&&kat==="vakt"&&a>=16&&!sjuk&&!patrullA&&!portA&&!murA&&hsh(p.hem+"|"+p.nr+"|pg")<.22;
   // arbetstider per yrke och dag
   const skift=()=>{const fiske=kat==="fiske",baker=/bagar/.test(yl),krog=kat==="krog",handel=kat==="handel"||bt==="Handel",hantv=kat==="hantverk"||bt==="Hantverk";let dep,dwell;
-    if(fest&&!(krog||kat==="tjanst"||kat==="vakt"||baker))return{gor:false};
+    if(fest&&!(krog||kat==="noje"||kat==="tjanst"||kat==="vakt"||baker))return{gor:false};
     if(fiske){if(helg)return{gor:false};dep=Math.max(150,Math.round(di.up)-jit(40,100));dwell=sa==="sommar"?jit(780,900):vinter?jit(360,480):jit(540,660);if(lor)dwell=Math.round(dwell*.7);return{gor:true,dep,dwell};}
     if(baker){return{gor:true,dep:jit(120,180),dwell:helg?jit(200,260):jit(450,520)};}
     if(krog){if(helg&&!fest){dep=jit(900,1000);dwell=Math.max(300,CL-dep-jit(0,40));}else if(sen&&R()<.5){dep=jit(960,1080);dwell=Math.max(300,CL-dep-jit(0,40));}else{dep=jit(720,800);dwell=jit(sen?540:600,sen?600:660);}return{gor:true,dep,dwell};}
@@ -184,6 +182,7 @@ function plan(p,dag){dag=dag||S.dag;const pc=p._pls||(p._pls={});if(pc[dag])retu
     if(kat==="lager"){if(helg&&R()<.8)return{gor:false};return{gor:true,dep:jit(300,380),dwell:jit(600,660)};}
     if(kat==="laro"){if(helg||(lor&&R()<.5))return{gor:false};return{gor:true,dep:jit(480,540),dwell:jit(360,420)};}
     if(kat==="tjanst"){if(helg&&R()<.3)return{gor:false};if(R()<.5)return{gor:true,dep:jit(300,360),dwell:jit(540,600)};return{gor:true,dep:jit(660,720),dwell:jit(600,660)};}
+    if(kat==="noje"){const sp=!!(hog&&(hog.kol||hog.typ!=="helg"));if(/härbärge/.test(yl))return{gor:true,dep:R()<.5?jit(360,420):jit(840,900),dwell:jit(540,600)};if(sp)return{gor:true,dep:jit(480,560),dwell:jit(700,800)};if(helg)return{gor:false};return{gor:true,dep:jit(600,680),dwell:/gladiator|arenavakt|djur/.test(yl)?jit(420,500):jit(560,660)};}
     if(kat==="vakt"){const r=R();return{gor:true,dep:r<.33?jit(330,390):r<.66?jit(990,1050):jit(1290,1350),dwell:jit(480,540)};}
     if(helg&&R()>.06)return{gor:false};if(lor&&R()<.45)return{gor:false};
     dep=plats?jit(330,450):jit(360,480);dwell=plats?jit(480,600):jit(500,660);if(lor)dwell=Math.round(dwell*.6);return{gor:true,dep,dwell};};
@@ -191,7 +190,7 @@ function plan(p,dag){dag=dag||S.dag;const pc=p._pls||(p._pls={});if(pc[dag])retu
     if(helg&&a>=5&&cur<700&&R()<.5&&tempel())route(jit(540,600),[{pos:tempel(),dwell:jit(60,90),vis:false,tag:"tempel",walk:"tempel"}]);}
   else if(jordA){
     const head=p.roll==="husfar"||p.roll==="husmor"||p.roll==="make"||p.roll==="maka"||p.nr<=1;
-    const tgf=torgNar(-1,home),gt=window.gardsTyp?gardsTyp(p.hem):{varor:["varor"]};
+    const tgf=bondTorg(p,home),gt=window.gardsTyp?gardsTyp(p.hem):{varor:["varor"]};
     const vf=vinter?.5:sa==="höst"?1.3:sa==="vår"?.8:1;
     const pr=head?((mmark||fest)?1:lor?(vinter?.7:1):helg?.1:Math.min(1,[.15,.15,.3,.15,.3][wd]*vf)):(torgDag?.35:.04);
     const saljer=tgf&&!sjuk&&R()<pr;
@@ -243,7 +242,7 @@ function plan(p,dag){dag=dag||S.dag;const pc=p._pls||(p._pls={});if(pc[dag])retu
     if(pos)route(Math.max(cur+10,jit(torgDag||helg?480:540,torgDag||helg?780:900)),[{pos,dwell:jit(torgDag?30:15,torgDag?90:45),vis:!!pos.torg,tag,walk:tag}]);}
   if((fest||festM)&&a>=8&&cur<1000&&tg&&R()<.65){const t=R()*6.283,q=Math.sqrt(R())*tg.r*0.8;route(Math.max(cur+10,jit(960,1080)),[{pos:{x:tg.x+Math.cos(t)*q,y:tg.y+Math.sin(t)*q,hus:null,d:tg.d,torg:true},dwell:jit(120,260),vis:true,tag:"fest",walk:"fest"}]);}
   const KO=L.kol&&L.kol[0];
-  if(hog&&hog.kol&&a>=8&&KO&&cur<800&&(p.vip||R()<hog.kol*(a<14?.7:1))){const t=R()*6.283,q=70+R()*40;route(Math.max(cur+10,jit(780,840)),[{pos:{x:KO.x+Math.cos(t)*q,y:KO.y+Math.sin(t)*q,hus:null,d:KO.d},dwell:jit(150,260),vis:true,tag:"spel",walk:"spel"}]);}
+  if(hog&&hog.kol&&a>=8&&KO&&cur<800&&(p.vip||R()<hog.kol*(a<14?.7:1))){R();R();const q=kolPlats(p,"kal")||[KO.x,KO.y];route(Math.max(cur+10,jit(780,840)),[{pos:{x:q[0],y:q[1],hus:null,d:KO.d},dwell:jit(150,260),vis:true,tag:"spel",walk:"spel"}]);}
   krogBesok(1090,sen?1350:1230,fest||festM?.5:helg?.32:lor?.36:wd===4?.3:wd===2?.22:.16,18,64);
   stay(cur,Math.max(cur,1440),home,false,"hemma");
   return pc[dag]={segs,spill:cur>1440?cur:0};}
@@ -267,37 +266,43 @@ function statusText(p,r){if(!r)return"–";if(r.evtxt)return r.evtxt;if(r.seg&&r
   if(s.tag==="post")return "vaktar stadsporten";if(s.tag==="patrull")return "patrullerar som vakt";if(s.tag==="fest")return "firar på torget";if(s.tag==="spel")return "tittar på spelen vid Kolosseum";if(s.tag==="promenad")return "promenerar i palatsparken";if(s.tag==="jobb")return s.a.gard?"arbetar ute på åkrarna":s.a.torg?"står på torget och säljer"+(s.a.prod?" "+s.a.prod:""):"jobbar"+(s.a.hus?" – "+nm(s.a.hus):" utomhus");if(s.tag==="fiske")return "är ute på sjön och fiskar";if(s.tag==="krog")return "sitter på "+nm(s.a.hus);if(s.tag==="ärende")return "handlar – "+nm(s.a.hus);if(s.tag==="leker")return "leker utomhus";if(s.tag==="tempel")return "är i "+nm(s.a.hus);if(s.tag==="marknad")return s.a.torg?"handlar på torget":"handlar i "+nm(s.a.hus);return s.tag;}
 window.persNu=p=>{try{if(!KLAR)return"";return statusText(p,posNu(p,S.min));}catch(e){return"";}};
 
+// plats på Kolosseums läktare: följer byggnadens form, mellan arenan och ytterväggen
+function kolPlats(p,sa){const K=lista().kol[0],P=K&&K.poly;if(!P||P.length<4)return null;const k="|"+p.hem+"|"+p.nr+"|"+sa,t=hsh("a"+k)*6.283,q=.5*(.5+.42*Math.sqrt(hsh("q"+k))),a=Math.cos(t)*q,b=Math.sin(t)*q;return[K.x+(P[1][0]-P[0][0])*a+(P[3][0]-P[0][0])*b,K.y+(P[1][1]-P[0][1])*a+(P[3][1]-P[0][1])*b];}
 // ---------- händelser (DM-styrda) ----------
-function posNu(p,t,dag){dag=dag||S.dag;const r=posBas(p,t,dag);if(!r||!r.vis||!ST.handelser.length)return r;
+function posNu(p,t,dag){dag=dag||S.dag;const r=posBas(p,t,dag);if(!r||!ST.handelser.length)return r;const hemma=!r.vis&&r.tag==="hemma"&&p.alder>=8;if(!r.vis&&!hemma)return r;
  const tot=(dag-1)*1440+t;
  for(const e of ST.handelser){if(tot<e.t0||tot>=e.t0+e.dur)continue;const ty=typDef(e.typ);if(!ty)continue;
   let w=Math.max(0,Math.min(1,(tot-e.t0)/20,(e.t0+e.dur-tot)/20));if(ty.dagtid){const mm=((tot%1440)+1440)%1440;if(mm<ty.dagtid[0]||mm>=ty.dagtid[1])continue;w=Math.min(w,(mm-ty.dagtid[0])/20,(ty.dagtid[1]-mm)/20);w=Math.max(0,w);}
   const d=Math.hypot(r.x-e.x,r.y-e.y),h=hsh(p.hem+"|"+p.nr+"|"+e.id),a=hsh(e.id+"|"+p.nr+p.hem)*6.283;
   let tx=null,ty2=null,txt=ty.txt,gone=false;
-  if(p.kat==="vakt"&&ty.vakter&&d<ty.radie*3.5){const rr=15+h*ty.radie*.25;tx=e.x+Math.cos(a)*rr;ty2=e.y+Math.sin(a)*rr;txt="har skyndat till platsen ("+ty.namn.toLowerCase()+")";}
+  if(hemma){if(ty.effekt!=="samling"||d>=Math.max(ty.radie,900)||h>=(ty.hem!=null?ty.hem:.05))continue;const q=ty.kol&&kolPlats(p,e.id);if(q){tx=q[0];ty2=q[1];}else{const rr=15+Math.sqrt(hsh(e.id+p.nr+p.hem+"r"))*Math.min(120,ty.radie*.3);tx=e.x+Math.cos(a)*rr;ty2=e.y+Math.sin(a)*rr;}}
+  else if(p.kat==="vakt"&&ty.vakter&&d<ty.radie*(ty.kol?1:3.5)&&(!ty.kol||h<.25)){const rr=ty.kol?85+h*60:15+h*ty.radie*.25;tx=e.x+Math.cos(a)*rr;ty2=e.y+Math.sin(a)*rr;txt="har skyndat till platsen ("+ty.namn.toLowerCase()+")";}
   else if(ty.effekt!=="ingen"&&d<ty.radie&&h<ty.andel){
-   if(ty.effekt==="samling"){const rr=15+h/Math.max(.01,ty.andel)*ty.radie*.3;tx=e.x+Math.cos(a)*rr;ty2=e.y+Math.sin(a)*rr;}
+   if(ty.effekt==="samling"){const q=ty.kol&&kolPlats(p,e.id);if(q){tx=q[0];ty2=q[1];}else{const rr=15+Math.sqrt(h/Math.max(.01,ty.andel))*Math.min(120,ty.radie*.3);tx=e.x+Math.cos(a)*rr;ty2=e.y+Math.sin(a)*rr;}}
    else if(ty.effekt==="flykt"){const rr=ty.radie*1.6+h*80;tx=e.x+Math.cos(a)*rr;ty2=e.y+Math.sin(a)*rr;}
    else if(ty.effekt==="inomhus"){const x=IDX[p.hem];if(x){const b=CACHE[x.d]&&CACHE[x.d].bygg[x.i];if(b){tx=b.x;ty2=b.y;gone=w>=.98;}}}}
   if(tx!==null&&window.PALATS&&!p._pa&&inomPal(tx,ty2)){const P=window.PALATS,dx=tx-P.c[0],dy=ty2-P.c[1],dl=Math.hypot(dx,dy)||1;tx=P.c[0]+dx/dl*(P.R+14);ty2=P.c[1]+dy/dl*(P.R+14);}
-  if(tx!==null){const o=Object.assign({},r);o.x=r.x+(tx-r.x)*w;o.y=r.y+(ty2-r.y)*w;o.evtxt=w>=.98?txt:"är på väg: "+(txt||ty.namn);if(gone)o.vis=false;return o;}}
+  if(tx!==null){const o=Object.assign({},r);o.x=r.x+(tx-r.x)*w;o.y=r.y+(ty2-r.y)*w;o.evtxt=w>=.98?txt:ty.effekt==="samling"?"är på väg till "+ty.namn.toLowerCase():txt||ty.namn;if(gone)o.vis=false;if(hemma){o.vis=w>.01;o.tag="fest";o.walk=w<.98;}return o;}}
  return r;}
 function evTid(m){const tot=m;const di=dagInfo(Math.floor(tot/1440)+1);return hh(tot%1440);}
+function nyHand(t,x,y){ST.handelser.push({id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),typ:t.key,x,y,t0:klTot(),dur:t.dur,namn:t.namn});ARM=null;publicera();urvalNu=true;handUI();}
+function durTxt(m){return m>=2880?Math.round(m/1440)+" dagar":m>=120?(Math.round(m/6)/10+"").replace(".",",")+" timmar":m+" minuter";}
+function nyUI(){const el=$("kl_hny");if(!el)return;const t=typDef(EVV)||typDef("samling"),grp=[["Oväntat",["samling","brand","utegang","ran","avstang"]],["Fest",["fest","kung","fest_3","fest_5","fest_7"]],["Vid Kolosseum",["kol_kvall","kol_dag","kol_3"]],["Egna",(ST.typer||[]).map(q=>q.key)]],
+  gor={samling:"Folk samlas",flykt:"Folk flyr",inomhus:"Folk går inomhus",ingen:"Bara en markering"}[t.effekt];
+ const h=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><select id="kl_evv" style="background:#26241f;color:#eee;border:1px solid #666;border-radius:6px;padding:5px">${grp.filter(g=>g[1].length).map(g=>`<optgroup label="${g[0]}">${g[1].map(k=>{const q=typDef(k);return q?`<option value="${k}"${k===t.key?" selected":""}>${q.ikon} ${q.namn}</option>`:"";}).join("")}</optgroup>`).join("")}</select><button class="sm" id="kl_evgo" style="margin:0">${ARM?"Avbryt":t.kol?"Starta":"Placera på kartan"}</button></div><small style="display:block;margin-top:4px${ARM?";color:#f2c94c":""}">${ARM?"Klicka på kartan där det ska hända.":gor+", pågår i "+durTxt(t.dur)+"."}</small><button class="sec sm" id="kl_nyev">Skapa egen typ</button>`;
+ if(el._h===h)return;el._h=h;el.innerHTML=h;
+ $("kl_evv").onchange=e=>{EVV=e.target.value;ARM=null;handUI();};
+ $("kl_evgo").onclick=()=>{if(ARM){ARM=null;handUI();return;}const K=t.kol&&window.PALATS&&KLAR&&lista().kol[0];if(K){nyHand(t,K.x,K.y);return;}ARM=t.key;handUI();};
+ $("kl_nyev").onclick=nyTyp;}
 function handUI(){const el=$("kl_hpag");if(!el)return;const tot=klTot();
  const akt=ST.handelser.filter(e=>tot>=e.t0&&tot<e.t0+e.dur),gam=ST.handelser.filter(e=>tot>=e.t0+e.dur||tot<e.t0);
- let h="";
- if(!SPELARE){h+=`<b>⚡ Händelser</b> <small>(klicka på en typ, sedan på kartan)</small><div style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0">`+evTyper().map(t=>`<button class="sec sm${ARM===t.key?" on":""}" data-ev="${t.key}" title="${(t.namn+" – "+t.effekt+", radie "+t.radie+", "+t.dur+" min")}">${t.ikon} ${t.namn}</button>`).join("")+`<button class="sec sm" id="kl_nyev">＋ Ny typ…</button></div>`;
-  if(ARM){const t=typDef(ARM);h+=`<div style="background:#5a3b00;padding:4px 6px;border-radius:6px">Klicka på kartan för att placera <b>${t?t.ikon+" "+t.namn:""}</b> <button class="sec sm" id="kl_avbrytarm">Avbryt</button></div>`;}}
- else h+=`<b>⚡ Händelser</b>`;
+ let h="";if(!SPELARE)nyUI();
  const synliga=SPELARE?akt.filter(e=>{const t=typDef(e.typ);return t&&t.synlig!==false;}):akt;
- h+=synliga.length?`<div>`+synliga.map(e=>{const t=typDef(e.typ)||{ikon:"❓",namn:e.typ};return `<div>${t.ikon} <b>${t.namn}</b> <small>${e.dur>1440?"dag "+(Math.floor((tot-e.t0)/1440)+1)+" av "+Math.ceil(e.dur/1440):"till "+hh((e.t0+e.dur)%1440)}</small> <button class="sec sm" data-evgo="${e.id}">📍</button>${SPELARE?"":` <button class="sec sm" data-evx="${e.id}">Avsluta</button>`}</div>`;}).join("")+`</div>`:`<div><small>Inga pågående händelser.</small></div>`;
- if(!SPELARE&&gam.length)h+=`<details><summary style="font-size:12px">Tidigare/kommande (${gam.length})</summary>`+gam.slice(-20).reverse().map(e=>{const t=typDef(e.typ)||{ikon:"❓",namn:e.typ};return `<div style="font-size:12px">${t.ikon} ${t.namn} <button class="sec sm" data-evx="${e.id}">Ta bort</button></div>`;}).join("")+`</details>`;
+ h+=synliga.length?`<div style="margin-top:6px;border-top:1px solid #55524a;padding-top:4px">`+synliga.map(e=>{const t=typDef(e.typ)||{ikon:"❓",namn:e.typ};return `<div>${t.ikon} <b>${t.namn}</b> <small>${e.dur>1440?"dag "+(Math.floor((tot-e.t0)/1440)+1)+" av "+Math.ceil(e.dur/1440):"till "+hh((e.t0+e.dur)%1440)}</small> <button class="sec sm" data-evgo="${e.id}">📍</button>${SPELARE?"":` <button class="sec sm" data-evx="${e.id}">Avsluta</button>`}</div>`;}).join("")+`</div>`:"";
+ if(!SPELARE&&gam.length)h+=`<details><summary style="font-size:12px">Avslutade händelser (${gam.length})</summary>`+gam.slice(-20).reverse().map(e=>{const t=typDef(e.typ)||{ikon:"❓",namn:e.typ};return `<div style="font-size:12px">${t.ikon} ${t.namn} <button class="sec sm" data-evx="${e.id}">Ta bort</button></div>`;}).join("")+`</details>`;
  document.getElementById("kartw").style.cursor=ARM?"crosshair":"";if(el._h===h)return;el._h=h;el.innerHTML=h;
- el.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{const t=typDef(b.dataset.ev),K=window.PALATS&&lista().kol[0];if(t&&t.kol&&K&&!SPELARE){ST.handelser.push({id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),typ:t.key,x:K.x,y:K.y,t0:klTot(),dur:t.dur,namn:t.namn});publicera();urvalNu=true;handUI();return;}ARM=ARM===b.dataset.ev?null:b.dataset.ev;handUI();});
- const na=$("kl_avbrytarm");if(na)na.onclick=()=>{ARM=null;handUI();};
  el.querySelectorAll("[data-evx]").forEach(b=>b.onclick=()=>{ST.handelser=ST.handelser.filter(e=>e.id!==b.dataset.evx);publicera();handUI();});
  el.querySelectorAll("[data-evgo]").forEach(b=>b.onclick=()=>{const e=ST.handelser.find(x=>x.id===b.dataset.evgo);if(e&&window.zoomaTill)zoomaTill(e.x,e.y,400);else if(e&&typeof V!=="undefined"){const w=500;V=[e.x-w/2,e.y-w*V[3]/V[2]/2,w,w*V[3]/V[2]];ap();if(typeof lod==="function")lod();}});
- const ny=$("kl_nyev");if(ny)ny.onclick=nyTyp;
  document.getElementById("kartw").style.cursor=ARM?"crosshair":"";}
 function nyTyp(){const namn=prompt("Namn på den nya händelsetypen (t.ex. Översvämning, Drakattack, Gladiatorspel):");if(!namn)return;
  const ikon=prompt("Emoji/ikon på kartan:","⚡")||"⚡";
@@ -309,11 +314,10 @@ function nyTyp(){const namn=prompt("Namn på den nya händelsetypen (t.ex. Över
  const vakter=confirm("Ska stadens vakter skynda till platsen? (OK = ja)");
  const synlig=confirm("Ska spelarna se markeringen på sin karta? (OK = ja, Avbryt = bara du)");
  const txt=prompt("Vad står det om personerna när de är påverkade? (t.ex. 'har samlats för att se draken')","är påverkad av "+namn.toLowerCase())||"";
- const key="eget_"+Date.now().toString(36);ST.typer.push({key,namn,ikon,effekt,radie,dur,andel,vakter,synlig,txt});publicera();ARM=key;handUI();}
+ const key="eget_"+Date.now().toString(36);ST.typer.push({key,namn,ikon,effekt,radie,dur,andel,vakter,synlig,txt});publicera();EVV=key;ARM=key;handUI();}
 function plats(ev){const svg=document.querySelector("#kartw svg"),t=typDef(ARM);if(!svg||!t){ARM=null;return;}
  const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());
- ST.handelser.push({id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),typ:t.key,x:q.x,y:q.y,t0:klTot(),dur:t.dur,namn:t.namn});
- ARM=null;publicera();urvalNu=true;handUI();}
+ nyHand(t,q.x,q.y);}
 function installKK(){if(window.klickKarta&&!window.klickKarta._ev){const kk=window.klickKarta;const nyf=function(ev,e){if(ARM&&!SPELARE){plats(ev);return;}return kk.apply(this,arguments);};nyf._ev=1;window.klickKarta=nyf;}}
 setInterval(installKK,400);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ARM){ARM=null;handUI();}});
@@ -351,7 +355,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.25,(now-(fr
   markUppd(now);foljUppd(now);if(mkOpen&&now-mkT>1500){mkT=now;try{marknadRita();}catch(e){}}if(now-vpT>400){vpT=now;vpUppd();}
   if(sp&&now-(frame.t||0)>120){frame.t=now;visaTid();}if(now-(frame.h||0)>1000){frame.h=now;try{handUI();}catch(e){}}
   const vk=V.map(x=>Math.round(x)).join(",");
-  if(!KLAR){const inf=$("kl_info");if(inf&&S.visa&&V[2]<=1500)inf.textContent="Förbereder staden… (några sekunder)";}else{const inf=$("kl_info");if(inf&&now-lastInfo>500){lastInfo=now;inf.textContent=V[2]>1500?"Zooma in för att se människorna.":(LIST.length+" människor ute just nu i vyn.");}}
+  if(!KLAR){const inf=$("kl_info");if(inf&&S.visa&&V[2]<=1500)inf.textContent="Förbereder staden… (några sekunder)";}else{const inf=$("kl_info");if(inf&&now-lastInfo>500){lastInfo=now;inf.textContent=V[2]>1500&&S.visa?"Zooma in för att se människorna.":"";}}
   const stor=V[2]>1500||!S.visa;grp.style.display=stor?"none":"";
   natt.setAttribute("x",V[0]);natt.setAttribute("y",V[1]);natt.setAttribute("width",V[2]);natt.setAttribute("height",V[3]);natt.setAttribute("opacity",(S.visa||true)?nattOp(S.min).toFixed(3):"0");
   if(urvalNu||vk!==lastV||now-lastUrval>(S.fart>0?300:900)){urvalNu=false;lastV=vk;lastUrval=now;try{urval();}catch(e){console.error(e);}}
@@ -390,7 +394,7 @@ function marknadNu(){if(!MP){MP=[];for(const id in HUSH)for(const p of HUSH[id])
 function marknadRita(){const bx=$("kl_marklist");if(!bx)return;const T=marknadNu();
   bx.innerHTML=T.length?T.map((t,i)=>`<div class="nl" data-i="${i}"><div class="t"><b>Torget i ${LAY.D[t.d].namn}${LAY.D.length&&T.filter(q=>q.d===t.d).length>1?" nr "+t.nr:""}</b> · ${t.n} säljare<br><small>${Object.entries(t.v).sort((a,b)=>b[1]-a[1]).slice(0,8).map(e=>e[0]+" "+e[1]).join(" · ")}</small></div></div>`).join(""):"<small>Inga säljare på torgen just nu.</small>";
   bx.querySelectorAll(".nl").forEach(e=>e.onclick=()=>{const t=T[+e.dataset.i];if(t){stoppaFolj();centrera({x:t.x,y:t.y});markera(t.x,t.y);}});}
-{const mb=$("kl_mark");if(mb)mb.onclick=()=>{mkOpen=!mkOpen;$("kl_marklist").style.display=mkOpen?"":"none";if(mkOpen){try{if(!KLAR)allaStegSynk();}catch(e){}marknadRita();}};}
+{const mb=$("markbox");if(mb)mb.ontoggle=()=>{mkOpen=mb.open;if(mkOpen){try{if(!KLAR)allaStegSynk();}catch(e){}marknadRita();}};}
 let FOLLOW=null,fLod=0;
 function stoppaFolj(){if(FOLLOW&&FOLLOW.btn)FOLLOW.btn.textContent="Följ personen";FOLLOW=null;}
 function centrera(r){if(V[2]>1500){V=[r.x-350,r.y-300,700,600];}else{V[0]=r.x-V[2]/2;V[1]=r.y-V[3]/2;}ap();lodNu();}
@@ -401,7 +405,7 @@ window.valdPers=p=>{if(!p||!p.hem||!HUSH[p.hem])return;VP=p;let bx=document.getE
   if(!bx){bx=document.createElement("div");bx.className="box";bx.id="valdp";bx.style.cssText="position:sticky;top:0;z-index:6;border:1px solid #6a8;background:#2f3d36";const by=document.getElementById("bygg");if(!by)return;by.insertAdjacentElement("beforebegin",bx);}
   const o=persOvr(p.hem,p.nr),ar=p.arbete&&p.arbete.hus&&p.arbete.hus!==p.hem?p.arbete:null;
   let vh="";try{if(window.VAROR){if(p.kat==="jord"&&window.gardsTyp)vh=VAROR.gard(gardsTyp(p.hem).varor,p.hem,gardsTyp(p.hem).yrke);else{const sg=plan(p,S.dag).segs.find(s=>s.a&&s.a.prod);if(sg)vh=VAROR.torg(sg.a.prod,sg.a.d,p.hem+"|"+p.nr);}}}catch(e){}
-  bx.innerHTML=`<b>👤 ${persNamn(p,o)}</b>, ${p.yrke}<br><small class="vpst"></small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="sec sm" data-a="var">📍 Var är personen</button><button class="sec sm" data-a="folj">${FOLLOW&&FOLLOW.p===p?"Sluta följa":"Följ"}</button><button class="sec sm" data-a="hem">🏠 Bostaden</button><button class="sec sm" data-a="arb" title="${ar?"":"Ingen särskild byggnad: går till platsen där personen arbetar (åkern, patrullrutten eller stadsdelen)"}">🏢 Arbetsplatsen</button><button class="sec sm" data-a="x">✕</button></div><div id="vp_varor">${vh}</div>`;
+  bx.innerHTML=`<b>👤 ${esc(persNamn(p,o))}</b>, ${esc(o&&o.yrke||p.yrke)}<br><small class="vpst"></small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="sec sm" data-a="var">📍 Var är personen</button><button class="sec sm" data-a="folj">${FOLLOW&&FOLLOW.p===p?"Sluta följa":"Följ"}</button><button class="sec sm" data-a="hem">🏠 Bostaden</button><button class="sec sm" data-a="arb" title="${ar?"":"Ingen särskild byggnad: går till platsen där personen arbetar (åkern, patrullrutten eller stadsdelen)"}">🏢 Arbetsplatsen</button><button class="sec sm" data-a="x">✕</button></div><div id="vp_varor">${vh}</div>`;
   bx.querySelectorAll("button").forEach(bt=>bt.onclick=()=>{const a=bt.dataset.a;
     if(a==="var")visaPers(p,false);
     else if(a==="folj"){visaPers(p,true,bt);}
@@ -415,7 +419,7 @@ window.valdPers=p=>{if(!p||!p.hem||!HUSH[p.hem])return;VP=p;let bx=document.getE
         else msg("Den här personen har ingen särskild arbetsplats (hemma, barn eller pensionär).");}}
     else if(a==="x"){stoppaFolj();VP=null;bx.remove();}});
   vpUppd(true);};
-function vpUppd(f){const bx=document.getElementById("valdp");if(!bx||!VP)return;const el=bx.querySelector(".vpst");if(!el)return;try{el.textContent=statusText(VP,posNu(VP,S.min));}catch(e){}
+function vpUppd(f){document.querySelectorAll("#bygg details.pers").forEach(d=>{const r=d.querySelector(".vp");if(r)r.style.display=VP&&window.SELB_ID&&SELB_ID()===VP.hem&&+d.dataset.nr===VP.nr&&document.getElementById("valdp")?"none":"";});const bx=document.getElementById("valdp");if(!bx||!VP)return;const el=bx.querySelector(".vpst");if(!el)return;try{el.textContent=statusText(VP,posNu(VP,S.min));}catch(e){}
   const fb=bx.querySelector('[data-a="folj"]');if(fb)fb.textContent=FOLLOW&&FOLLOW.p===VP?"Sluta följa":"Följ";}
 window.visaPers=(p,folj,btn)=>{try{if(!KLAR)allaStegSynk();}catch(e){}
   if(VP!==p)valdPers(p);
@@ -426,6 +430,6 @@ window.visaPers=(p,folj,btn)=>{try{if(!KLAR)allaStegSynk();}catch(e){}
 function foljUppd(now){if(!FOLLOW)return;const r=posNu(FOLLOW.p,S.min);if(!r)return;
   if(MARK&&MARK.a){MARK.a.setAttribute("cx",r.x);MARK.a.setAttribute("cy",r.y);MARK.b.setAttribute("cx",r.x);MARK.b.setAttribute("cy",r.y);}
   V[0]=r.x-V[2]/2;V[1]=r.y-V[3]/2;ap();if(now-fLod>500){fLod=now;lod();}}
-window.KLOCKA={dagInfo,S,ST:()=>ST,klSatt,klTot,typDef,plan,posNu,stig,byggGraf,GR,urval,hh};
+window.KLOCKA={kolPlats,dagInfo,S,ST:()=>ST,klSatt,klTot,typDef,plan,posNu,stig,byggGraf,GR,urval,hh};
 requestAnimationFrame(frame);
 })();
