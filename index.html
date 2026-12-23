@@ -1290,6 +1290,7 @@
                 img1: row[12], img2: row[13], img3: row[14], dimg1: row[17], dimg2: row[18],
                 kid: row[19]||"", dold: row[20]===true||row[20]==="dold", orig: row[21]||""
             }));
+            savedData = utanDubbletter(savedData);
             window.__rkLaddat = true;
             renderMarkers();
             document.getElementById('cloud-status').innerText = "✅ Synkad";
@@ -1303,8 +1304,28 @@
     async function persistSavedDataToCloud() {
         // Skydd: hela fliken skrivs om vid varje sparning, så spara aldrig innan den gamla datan har lästs in.
         if (!window.__rkLaddat) { alert("Kartans data har inte laddats än, så inget sparades. Ladda om sidan och försök igen."); throw new Error("ej laddat"); }
-        const output = [["Rubrik"], ...savedData.map(platsRad)];
-        await fetch(scriptURL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(output) });
+        // En sparning i taget. Två samtidiga gjorde att listan hamnade dubbelt i kalkylarket.
+        const forra = sparKo;
+        sparKo = (async () => {
+            try { await forra; } catch (e) {}
+            savedData = utanDubbletter(savedData);
+            const output = [["Rubrik"], ...savedData.map(platsRad)];
+            await fetch(scriptURL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(output) });
+        })();
+        sparAntal++;
+        try { await sparKo; } finally { sparAntal--; }
+    }
+    var sparKo = Promise.resolve(), sparAntal = 0;
+    window.addEventListener('beforeunload', e => { if (sparAntal) { e.preventDefault(); e.returnValue = ''; } });
+    // Samma plats två gånger = samma id, eller samma namn på samma ställe. Den rad som har mest ifyllt behålls.
+    function utanDubbletter(lista) {
+        const fyllt = m => ['pop','pol','res','danger','leaders','allies','desc','secret','img1','img2','img3','dimg1','dimg2','kid','orig'].reduce((n, k) => n + String(m[k] || '').length, 0);
+        const ut = [];
+        lista.forEach(m => {
+            const i = ut.findIndex(a => (m.kid && a.kid === m.kid) || (m.name && a.name === m.name && Math.round(a.coords[0]) === Math.round(m.coords[0]) && Math.round(a.coords[1]) === Math.round(m.coords[1])));
+            if (i < 0) ut.push(m); else if (fyllt(m) > fyllt(ut[i])) ut[i] = m;
+        });
+        return ut;
     }
 
     async function saveToCloud() {
@@ -1331,8 +1352,12 @@
         p.orig = gammal ? (gammal.orig || (gammal.name !== name ? gammal.name : "")) : "";
         if (idx > -1) savedData[idx] = p; else savedData.push(p);
 
+        const knapp = document.querySelector('#place-tab-content .primary-save'), knappText = knapp.innerText;
+        knapp.disabled = true; knapp.innerText = "SPARAR...";
         document.getElementById('cloud-status').innerText = "📤 Sparar...";
-        await persistSavedDataToCloud();
+        try { await persistSavedDataToCloud(); }
+        catch (e) { document.getElementById('cloud-status').innerText = "❌ Inte sparat"; alert("Det gick inte att spara. Kontrollera nätet och försök igen."); return; }
+        finally { knapp.disabled = false; knapp.innerText = knappText; }
 
         document.getElementById('edit-index').value = "-1";
         document.getElementById('cloud-status').innerText = "✅ Sparat";
@@ -1351,14 +1376,8 @@
     savedData.splice(idx, 1);
     document.getElementById('cloud-status').innerText = "📤 Raderar...";
 
-    const output = [["Rubrik"], ...savedData.map(platsRad)];
-
     try {
-        await fetch(scriptURL, {
-            method: 'POST',
-            mode: 'no-cors',
-            body: JSON.stringify(output)
-        });
+        await persistSavedDataToCloud();
 
         setTimeout(() => {
             renderMarkers();
@@ -1380,7 +1399,8 @@
 
     function getIcon(c) { return new L.Icon({ iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${c}.png`, iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34] }); }
     function toggleDM() {
-        if(!isDM && prompt("Lösenord:") === "hemligt") isDM = true; else isDM = false;
+        if (isDM) isDM = false;
+        else { const svar = prompt("Lösenord:"); if (svar === null) return; isDM = svar.trim() === "hemligt"; if (!isDM) return alert("Fel lösenord."); }
         document.getElementById('dm-status').innerText = isDM ? "🔓 DM LÄGE" : "🔒 DM LOGIN";
         document.querySelectorAll('.dm-only-field').forEach(e => e.style.display = isDM ? 'block' : 'none');
         document.querySelectorAll('.dm-only-btn').forEach(e => e.style.display = isDM ? 'inline-block' : 'none');
