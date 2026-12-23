@@ -3,6 +3,7 @@
 <head>
     <title>Västerheim - World Engine</title>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         body { margin: 0; display: flex; flex-direction: column; height: 100vh; font-family: 'Segoe UI', sans-serif; background: #0b1d21; color: white; overflow: hidden; }
@@ -249,6 +250,7 @@
             <div class="input-group dm-only-field" style="flex: 2;"><label style="color:#ff6b6b">Hemlig DM Info</label><textarea id="node-secret" rows="2"></textarea></div>
         </div>
 
+        <label style="display:flex; gap:10px; align-items:center; font-size:14px; text-transform:none; min-height:40px;"><input type="checkbox" id="node-dold" style="width:22px; height:22px;"> Dold för spelare</label>
         <button class="primary-save" onclick="saveToCloud()">SPARA TILL MOLNET</button>
         </div>
 
@@ -548,9 +550,9 @@
     const scriptURL = "https://script.google.com/macros/s/AKfycbz58adKsUWUQgv5FEJBxwIWlAvczTZ64HdybbQpbwQRGSL1x9EcZGcHtXusIwUkJcfD/exec";
     var WORLD_MAX_ZOOM = 2;
     var CITY_MAX_ZOOM = 7; // ger gott om marginal ner till 1-metersrutor
-    var map = L.map('map', { crs: L.CRS.Simple, minZoom: -2, maxZoom: WORLD_MAX_ZOOM, attributionControl: false, preferCanvas: true });
+    var map = L.map('map', { crs: L.CRS.Simple, minZoom: -5, maxZoom: WORLD_MAX_ZOOM, zoomSnap: 0.25, zoomDelta: 0.75, wheelPxPerZoomLevel: 90, zoomControl: false, attributionControl: false, preferCanvas: true });
     var worldBounds = [[0, 0], [2887, 3840]];
-    var worldImageLayer = L.imageOverlay('VASTERHEIM.webp', worldBounds).addTo(map);
+    var worldImageLayer = L.imageOverlay('karta_varld.webp', worldBounds).addTo(map);
     map.fitBounds(worldBounds);
 
     var isDM = false, savedData = [], activeFilter = 'all', currentCoords = null;
@@ -969,6 +971,7 @@
         currentCityName = cityName;
 
         map.removeLayer(worldImageLayer);
+        if (window.RK) RK.dolj();
         map.eachLayer(l => { if (l instanceof L.Marker || l instanceof L.Path) map.removeLayer(l); });
 
         const needsSave = ensureBuildingCoords(cityName);
@@ -1015,16 +1018,15 @@
         if (cityBackgroundLayer) { map.removeLayer(cityBackgroundLayer); cityBackgroundLayer = null; }
         map.eachLayer(l => { if (l instanceof L.Marker || l instanceof L.Path) map.removeLayer(l); });
         if (!map.hasLayer(worldImageLayer)) worldImageLayer.addTo(map);
-        document.getElementById('map').style.background = '#0b1d21';
+        document.getElementById('map').style.background = '#a9cfd3';
         map.setMaxZoom(WORLD_MAX_ZOOM);
-        map.fitBounds(worldBounds);
         document.getElementById('back-to-world-btn').style.display = 'none';
         document.getElementById('grid-toggle-btn').style.display = 'none';
         document.getElementById('grid-label').style.display = 'none';
         document.getElementById('legend-toggle-btn').style.display = 'none';
         document.getElementById('building-legend').style.display = 'none';
         document.getElementById('world-clock').style.display = 'none';
-        renderMarkers();
+        if (window.RK) RK.visa();
         drawGrid(); // rensar rutnätet
     }
 
@@ -1285,8 +1287,10 @@
                 name: row[0]||"", type: row[1]||"blue", coords: [parseFloat(row[2])||0, parseFloat(row[3])||0],
                 pop: row[4]||"", pol: row[5]||"", res: row[6]||"", danger: row[7]||"",
                 leaders: row[8]||"", allies: row[9]||"", desc: row[10]||"", secret: row[11]||"",
-                img1: row[12], img2: row[13], img3: row[14], dimg1: row[17], dimg2: row[18]
+                img1: row[12], img2: row[13], img3: row[14], dimg1: row[17], dimg2: row[18],
+                kid: row[19]||"", dold: row[20]===true||row[20]==="dold", orig: row[21]||""
             }));
+            window.__rkLaddat = true;
             renderMarkers();
             document.getElementById('cloud-status').innerText = "✅ Synkad";
         } catch (e) { document.getElementById('cloud-status').innerText = "❌ Fel"; }
@@ -1295,8 +1299,11 @@
     // Den faktiska spar-logiken, separerad från formuläret - så den kan anropas
     // programmatiskt (t.ex. efter att en ledare utsetts) utan att av misstag läsa
     // och skriva över med vad som råkar stå i redigeringsformuläret just då.
+    const platsRad = m => [m.name, m.type, m.lat||m.coords[0], m.lng||m.coords[1], m.pop, m.pol, m.res, m.danger, m.leaders, m.allies, m.desc, m.secret, m.img1, m.img2, m.img3, "", "", m.dimg1, m.dimg2, m.kid||"", m.dold ? "dold" : "", m.orig||""];
     async function persistSavedDataToCloud() {
-        const output = [["Rubrik"], ...savedData.map(m => [m.name, m.type, m.lat||m.coords[0], m.lng||m.coords[1], m.pop, m.pol, m.res, m.danger, m.leaders, m.allies, m.desc, m.secret, m.img1, m.img2, m.img3, "", "", m.dimg1, m.dimg2, "", "", ""])];
+        // Skydd: hela fliken skrivs om vid varje sparning, så spara aldrig innan den gamla datan har lästs in.
+        if (!window.__rkLaddat) { alert("Kartans data har inte laddats än, så inget sparades. Ladda om sidan och försök igen."); throw new Error("ej laddat"); }
+        const output = [["Rubrik"], ...savedData.map(platsRad)];
         await fetch(scriptURL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(output) });
     }
 
@@ -1314,7 +1321,14 @@
             dimg1: document.getElementById('dimg1').value, dimg2: document.getElementById('dimg2').value
         };
 
+        if (!window.__rkLaddat) return alert("Kartans data har inte laddats än. Vänta tills det står Synkad och försök igen.");
         const idx = parseInt(document.getElementById('edit-index').value);
+        const gammal = idx > -1 ? savedData[idx] : null;
+        p.coords = [Number(currentCoords[0]), Number(currentCoords[1])];
+        p.dold = document.getElementById('node-dold').checked;
+        p.kid = (gammal && gammal.kid) || window.__rkKid || "";
+        // Byter platsen namn behålls det gamla som nyckel, så att stadens hus och invånare hittas ändå
+        p.orig = gammal ? (gammal.orig || (gammal.name !== name ? gammal.name : "")) : "";
         if (idx > -1) savedData[idx] = p; else savedData.push(p);
 
         document.getElementById('cloud-status').innerText = "📤 Sparar...";
@@ -1322,53 +1336,22 @@
 
         document.getElementById('edit-index').value = "-1";
         document.getElementById('cloud-status').innerText = "✅ Sparat";
+        window.__rkKid = "";
         renderMarkers();
         setEditorOpen(false);
     }
 
-    function renderMarkers() {
-        map.eachLayer(l => { if (l instanceof L.Marker || l instanceof L.Path) map.removeLayer(l); });
-        savedData.forEach((m, i) => {
-            if (activeFilter !== 'all' && m.type !== activeFilter) return;
-            let urls = [formatImgUrl(m.img1, "Bilder"), formatImgUrl(m.img2, "Bilder"), formatImgUrl(m.img3, "Bilder")].filter(x => x);
-            if(isDM) urls = [...urls, formatImgUrl(m.dimg1, "DM_Bilder"), formatImgUrl(m.dimg2, "DM_Bilder")].filter(x => x);
-
-            let carousel = "";
-            if(urls.length > 0) {
-                carousel = `<div class="carousel-container">${urls.length>1?'<button class="nav-btn prev" onclick="changeImg(this,-1)">&#10094;</button>':''}`;
-                urls.forEach((u,idx) => carousel += `<img src="${u}" class="carousel-img ${idx===0?'active':''}">`);
-                carousel += `${urls.length>1?'<button class="nav-btn next" onclick="changeImg(this,1)">&#10095;</button><div class="img-counter">1/'+urls.length+'</div>':''}</div>`;
-            }
-
-            let content = `<div style="color:white;"><b style="color:#2ecc71; font-size:1.2em;">${m.name}</b>${carousel}<div class="stat-grid"><div class="stat-item"><b>Pop</b>${m.pop||'-'}</div><div class="stat-item"><b>Ledare</b>${m.pol||'-'}</div><div class="stat-item"><b>Resurs</b>${m.res||'-'}</div><div class="stat-item"><b>Fara</b>${m.danger||'-'}</div><div class="stat-item" style="grid-column:span 2"><b>Profiler</b>${m.leaders||'-'}</div><div class="stat-item" style="grid-column:span 2"><b>Bekanta</b>${m.allies||'-'}</div></div><p class="popup-desc">${m.desc||''}</p>`;
-            if (['gold','blue','green'].includes(m.type)) {
-                content += `<button class="npc-gen-btn" style="width:100%; margin-top:8px; padding:8px; background:#2a4d53;" onclick="openCityMap('${m.name.replace(/'/g,"\\'")}')">🏙️ Öppna stadskarta</button>`;
-                if (["Sastron"].includes(m.name)) {
-                    content += `<a href="storstad.html?stad=${encodeURIComponent(m.name)}" style="display:block;text-align:center;text-decoration:none;color:white;width:100%;box-sizing:border-box;margin-top:8px;padding:8px;background:#7a4d1a;border-radius:6px;font-weight:bold">🏛️ Gå in i staden (stadsbild)</a>`;
-                }
-            }
-            if(isDM) {
-                content += `<div class="dm-info-box"><b>DM INFO:</b> ${m.secret||''}</div><div class="popup-controls"><button class="btn-edit" onclick="prepareEdit(${i})">ÄNDRA</button><button class="btn-delete" onclick="deletePoint(${i})">RADERA</button></div>`;
-                if (['gold','blue','green'].includes(m.type)) {
-                    content += `<button class="npc-gen-btn" style="width:100%; margin-top:8px; padding:8px;" onclick="generatePopulation('${m.name.replace(/'/g,"\\'")}')">🏘️ Generera befolkning</button>`;
-                }
-            }
-            L.marker(m.coords, {icon: getIcon(m.type)}).addTo(map).bindPopup(content, {maxWidth: 260});
-        });
-    }
+    // Ritas av rikskarta.js: orter, egna platser och namn i kartans egen stil
+    function renderMarkers() { if (window.RK && !cityViewActive) RK.rita(); }
 
     async function deletePoint(idx) {
-    if (!confirm("Vill du verkligen radera " + savedData[idx].name + "?")) return;
+    if (!window.__rkLaddat || !savedData[idx]) return;
+    if (!confirm("Vill du verkligen radera det som är sparat om " + savedData[idx].name + "?")) return;
 
     savedData.splice(idx, 1);
     document.getElementById('cloud-status').innerText = "📤 Raderar...";
 
-    const output = [["Rubrik"], ...savedData.map(m => [
-        m.name, m.type, m.coords[0], m.coords[1],
-        m.pop, m.pol, m.res, m.danger,
-        m.leaders, m.allies, m.desc, m.secret,
-        m.img1, m.img2, m.img3, "", "", m.dimg1, m.dimg2, "", "", ""
-    ])];
+    const output = [["Rubrik"], ...savedData.map(platsRad)];
 
     try {
         await fetch(scriptURL, {
@@ -1828,6 +1811,8 @@
         switchTab('place');
         setEditorOpen(true);
         document.getElementById('edit-index').value = "-1";
+        window.__rkKid = "";
+        document.getElementById('node-dold').checked = false;
         document.getElementById('node-name').focus();
     });
 
@@ -1850,6 +1835,8 @@
         document.getElementById('dimg1').value = m.dimg1||"";
         document.getElementById('dimg2').value = m.dimg2||"";
         document.getElementById('edit-index').value = i;
+        document.getElementById('node-type').value = m.type;
+        document.getElementById('node-dold').checked = !!m.dold;
         currentCoords = m.coords;
         map.closePopup();
     }
@@ -1865,7 +1852,7 @@
         if (!contentBank.loaded) return alert("Innehållet laddas fortfarande - försök igen om en liten stund.");
         _populationModalCity = cityName;
 
-        const city = savedData.find(m => m.name === cityName);
+        const city = savedData.find(m => m.name === cityName || m.orig === cityName);
         const cityPop = city ? (parseInt(city.pop) || 0) : 0;
         const raceNames = Object.keys(contentBank.racesInfo);
 
@@ -1909,7 +1896,7 @@
         await ensureCityDataLoaded(cityName, true);
         document.getElementById('cloud-status').innerText = "";
 
-        const city = savedData.find(m => m.name === cityName);
+        const city = savedData.find(m => m.name === cityName || m.orig === cityName);
         const cityPop = city ? (parseInt(city.pop) || 0) : 0;
         const raceNames = Object.keys(contentBank.racesInfo);
 
@@ -2457,5 +2444,7 @@
     // Byggnader/Invånare laddas numera PER STAD, först när du öppnar en
     // stadskarta eller kör "Generera befolkning" (se ensureCityDataLoaded).
 </script>
+<script src="rikesdata.js"></script>
+<script src="rikskarta.js"></script>
 </body>
 </html>
