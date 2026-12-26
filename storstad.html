@@ -24,31 +24,35 @@ summary{cursor:pointer}.stg{float:right;margin:0;padding:3px 8px!important}#stat
 .nl{display:flex;gap:6px;align-items:center;padding:5px 0;border-top:1px solid #4a4740;cursor:pointer;font-size:13px}.nl:hover{background:#44413a}.sb{font-size:12.5px;line-height:1.45;background:#2b2925;border:1px solid #55524a;border-radius:6px;padding:6px 8px;margin:4px 0}.ut{font-size:13px;line-height:1.45;margin:4px 0 6px;color:#ddd6c4}.sted{margin-top:4px}.sg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}.sg label{font-size:11px;color:#a9a396}.sg input,.sg select,.sg textarea{width:100%!important;margin:1px 0 3px!important;padding:4px!important;font-size:13px!important;background:#26241f;color:#eee;border:1px solid #666;border-radius:6px}.sb table{width:100%;text-align:center;border-collapse:collapse;margin:4px 0;font-size:12px}.sb td{padding:2px 1px}.nl .t{flex:1;min-width:0}.nl small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bygg label{display:block}button.sm{padding:5px 9px;font-size:13px}
 .detalj .ovr1 polyline{stroke-width:11px!important}.detalj .ovr2 polyline{stroke-width:8px!important}
+.spelare #handbox,.spelare #instbox,.spelare .dmk{display:none!important}
+.opp{display:block;margin:6px 0 2px}.opp b{color:#9fd8a4}.opp b.st{color:#e6b9a8}
 </style></head><body>
-<header><a href="index.html" style="color:#f2c94c;text-decoration:none;margin-right:14px">← Världskartan</a>Sastron <small id="folkant" style="font-weight:400;margin-left:6px"></small></header>
+<header><a id="tillvarld" href="index.html" style="color:#f2c94c;text-decoration:none;margin-right:14px">← Världskartan</a><button class="sec sm" id="dmknapp" style="float:right;margin:-5px 0 0">🔒 DM</button>Sastron <small id="folkant" style="font-weight:400;margin-left:6px"></small></header>
 <main>
 <div id="kartw"></div>
 <div id="sida">
 <div class="box" id="valt" style="display:none"></div>
 <div class="box" id="bygg" style="display:none"></div>
-<div class="box" id="sparat"><h3>Sök</h3>
+<div class="box" id="sparat"><h3 id="sokrub">Sök</h3>
 <input id="sok" type="text" placeholder="Person, yrke, hus eller anteckning…">
 <div id="nlista" style="max-height:300px;overflow:auto"></div>
 <div id="syn" style="font-size:12px;color:#e0c070"></div></div>
 <details class="box" id="handbox"><summary><b>Ny händelse</b></summary><div id="kl_hny"></div></details>
 <details class="box" id="markbox"><summary><b>Marknad just nu</b></summary><div id="kl_marklist" style="margin-top:6px;font-size:13px"></div></details>
 <details class="box" id="instbox"><summary><b>Inställningar</b></summary>
-<div style="margin-top:6px"><button class="sec sm" id="kl_spl">Kopiera spelarlänk</button><button class="sec sm" id="kl_kod">DM-kod</button><button class="sec sm" id="synk">Delad synk</button></div>
+<div style="margin-top:6px"><button class="sec sm" id="kl_spl">Kopiera stadens spelarlänk</button></div>
 <div><button class="sec sm" id="exp">Spara anteckningar till fil</button><button class="sec sm" id="imp">Läs in fil</button><input type="file" id="impf" accept=".json,application/json" style="display:none"></div>
 <label style="font-size:13px;display:block;margin-top:8px"><input type="checkbox" id="kl_vis" checked> Visa människor på kartan</label></details>
 </div></main>
-<script src="stadsgen.js"></script>
-<script src="karna.js"></script>
-<script>window.STADSNAMN="Sastron";try{var _k="vh_sync_url_Sastron";if(!localStorage.getItem(_k))localStorage.setItem(_k,"https://script.google.com/macros/s/AKfycbz58adKsUWUQgv5FEJBxwIWlAvczTZ64HdybbQpbwQRGSL1x9EcZGcHtXusIwUkJcfD/exec");}catch(e){}</script>
-<script src="varordata.js"></script>
-<script src="varor.js"></script>
-<script src="invanare.js"></script>
-<script src="klocka.js"></script>
+<script src="stadsgen.js?v=70"></script>
+<script src="karna.js?v=70"></script>
+<script src="vh.js?v=70"></script>
+<script>window.STADSNAMN="Sastron";window.SPELARE=!VH.dm;document.body.classList.toggle("spelare",SPELARE);
+{const a=document.getElementById("tillvarld"),b=document.getElementById("dmknapp");a.href=VH.lank("index.html");b.textContent=VH.visning?"Avsluta spelarvyn":VH.dm?"🔓 DM":"🔒 DM";b.onclick=VH.meny;}</script>
+<script src="varordata.js?v=70"></script>
+<script src="varor.js?v=70"></script>
+<script src="invanare.js?v=70"></script>
+<script src="klocka.js?v=70"></script>
 <script>
 const TYPER={
  lant:{namn:"Landsbygden",farg:"#8cbf72",txt:"Gårdar och åkrar utanför muren. Bönderna bor här och kommer in till torgen för att sälja."},

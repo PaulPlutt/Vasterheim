@@ -21,7 +21,7 @@ const st=document.createElement("style");st.textContent=`
 .rk-t0 .rk-i{width:10px;height:10px}.rk-t1 .rk-i{width:16px;height:16px}.rk-t1 .rk-i::after{content:"";width:6px;height:6px;border-radius:50%;background:#2b2116}
 .rk-t2 .rk-i{width:24px;height:24px;border-width:2.500px}.rk-t2 .rk-i svg{width:17px;height:17px}
 .rk-e .rk-i{width:26px;height:26px;border-color:currentColor}.rk-e .rk-i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.rk-m.rk-hemlig .rk-i{border-style:dashed;opacity:.75}
+.rk-m.rk-visad .rk-i{box-shadow:0 0 0 3px #1f9d55}.rk-m.rk-visad.vald .rk-i{box-shadow:0 0 0 3px #1f9d55,0 0 0 7px #f2c94c,0 0 0 9px #2b2116}
 .rk-l{position:absolute;white-space:nowrap;font-weight:700;line-height:1;cursor:pointer;color:#2b2116;text-shadow:-1px -1px 0 #fffaf0,1px -1px 0 #fffaf0,-1px 1px 0 #fffaf0,1px 1px 0 #fffaf0,0 -2px 1px #fffaf0,0 2px 1px #fffaf0,-2px 0 1px #fffaf0,2px 0 1px #fffaf0,0 0 4px #fffaf0}
 .rk-l.stor{text-transform:uppercase;letter-spacing:.12em}
 .rk-m.vald .rk-i{box-shadow:0 0 0 4px #f2c94c,0 0 0 6px #2b2116}
@@ -32,7 +32,7 @@ const st=document.createElement("style");st.textContent=`
 .rk-n.v{color:#1f4f66;font-style:italic}
 .rk-n.t{color:#2b2116;text-shadow:0 0 2px #fffaf0,0 0 3px #fffaf0,0 0 4px #fffaf0;pointer-events:auto;cursor:pointer}
 .rk-n.t small{display:block;font-size:.82em;color:#5a3a22;margin-top:1px;font-weight:600}
-.rk-n.g{pointer-events:auto;cursor:pointer;color:#7a7460;letter-spacing:.2em}
+.rk-n.g{pointer-events:auto;cursor:pointer;color:#7a7460;letter-spacing:.2em}.rk-n.g.v0{color:#2b2116;letter-spacing:.12em;text-shadow:0 0 3px #fffaf0,0 0 3px #fffaf0,0 0 6px #fffaf0}
 #map{position:relative}
 #rk-topp{position:absolute;left:12px;top:12px;z-index:1000;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 24px)}
 #rk-valj{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1000;display:flex;gap:4px;padding:5px;background:rgba(11,29,33,.92);border:1px solid #447a82;border-radius:12px;max-width:calc(100% - 20px);box-sizing:border-box}
@@ -85,7 +85,7 @@ function allaPlatser(){
     const eget=m&&m.kid&&TYPER[m.type],ty=eget?TFARG.indexOf(m.type):o[1];ut.push({kid,i,m,n:m&&m.name||o[0],typ:ty<0?3:o[1]===2?2:Math.min(ty,1),farg:o[1]===2?"gold":eget?m.type:TFARG[o[1]],x:o[2],y:o[3],sida:o[4],r,fast:true});
   }));
   rad.forEach((m,i)=>{if(tag.has(i)||!m.name||!m.coords||!(m.coords[0]||m.coords[1]))return;const[x,y]=xy(m.coords),t=TFARG.indexOf(m.type);ut.push({i,m,n:m.name,typ:t<0?3:Math.min(t,1),farg:TYPER[m.type]?m.type:"orange",x,y,sida:"h",r:rikeVid(x,y),fast:false});});
-  return ut.filter(p=>(isDM||!(p.m&&p.m.dold)));
+  return isDM?ut:ut.filter(p=>p.m&&p.m.visad);
 }
 
 /* ---------- rita ---------- */
@@ -99,6 +99,7 @@ function rita(){
   const P=allaPlatser().filter(p=>(activeFilter==="all"||p.farg===activeFilter));
   if(!rike){
     P.filter(p=>p.typ!==0||activeFilter!=="all").forEach(orten);
+    RIKEN.filter(r=>!P.some(p=>p.r===r&&p.typ===2)).forEach(r=>{const a=D[r].orter.find(o=>o[1]===2)||[0,0,...GRA[r]];const m=mk(a[2],a[3],"",`<div class="rk-n g v0">${esc(NAMN[r].toUpperCase())}</div>`,()=>oppna(r),"Öppna "+NAMN[r]);poster.push({m,x:a[2],y:a[3],slag:"g",pr:0});});
   }else{
     P.filter(p=>p.r===rike).forEach(orten);
     RIKEN.filter(r=>r!==rike).forEach(r=>{const a=GRA[r];const m=mk(a[0],a[1],"",`<div class="rk-n g">${esc(NAMN[r].toUpperCase())}</div>`,()=>oppna(r),"Gå till "+NAMN[r]);poster.push({m,x:a[0],y:a[1],slag:"g",pr:1});});
@@ -111,7 +112,7 @@ function rita(){
   stada();
 }
 function orten(p){
-  const eg=p.typ===3,m=mk(p.x,p.y,(eg?"rk-e":"rk-t"+p.typ)+(p.m&&p.m.dold?" rk-hemlig":""),`<div class="rk-i"${eg?` style="color:${IKF[p.farg]||"#a65a12"}"`:""}>${p.typ===2?STJ:eg?`<svg viewBox="0 0 24 24">${IK[p.farg]||IK.orange}</svg>`:""}</div><div class="rk-l${!rike&&p.typ===2?" stor":""}">${esc(p.n)}</div>`,()=>{if(!rike){oppna(p.r,p);}else visaPlats(p);},p.n+", "+(TYPER[p.farg]||"plats").toLowerCase());
+  const eg=p.typ===3,m=mk(p.x,p.y,(eg?"rk-e":"rk-t"+p.typ)+(isDM&&p.m&&p.m.visad?" rk-visad":""),`<div class="rk-i"${eg?` style="color:${IKF[p.farg]||"#a65a12"}"`:""}>${p.typ===2?STJ:eg?`<svg viewBox="0 0 24 24">${IK[p.farg]||IK.orange}</svg>`:""}</div><div class="rk-l${!rike&&p.typ===2?" stor":""}">${esc(p.n)}</div>`,()=>{if(!rike){oppna(p.r,p);}else visaPlats(p);},p.n+", "+(TYPER[p.farg]||"plats").toLowerCase());
   p.mark=m;if(vald&&nyckel(vald)===nyckel(p))m.getElement().classList.add("vald");
   m.setZIndexOffset(p.typ===2?900:p.typ===1?600:eg?500:300);
   poster.push({m,x:p.x,y:p.y,slag:"o",p,pr:p.typ===2?0:p.typ===1?2:eg?3:4});
@@ -194,21 +195,31 @@ function visaPlats(p){
   if(!rader.length&&!m.desc)h+=`<p class="txt">${isDM?"Inget är skrivet om platsen än. Tryck på Ändra för att lägga till.":"Inget är känt om platsen än."}</p>`;
   if(isDM&&m.secret)h+=`<div class="hem"><b>Bara för DM</b>\n${esc(m.secret)}</div>`;
   const key=m.orig||m.name||p.n;
-  if(ort&&p.kid==="sastron/Sastron")h+=`<a class="kn g" href="storstad.html?stad=Sastron">Gå in i staden</a>`;
+  if(ort&&p.kid==="sastron/Sastron")h+=`<a class="kn g" href="${VH.lank("storstad.html?stad=Sastron")}">Gå in i staden</a>`;
   else if(ort&&m.pop)h+=`<button class="kn g" data-a="stad">Öppna stadskartan</button>`;
+  if(isDM)h=`<button class="kn${m.visad?"":" g"}" data-a="visad" aria-pressed="${!!m.visad}">${m.visad?"Dölj för spelarna":"Visa för spelarna"}</button>`+h;
   if(isDM){h+=`<button class="kn" data-a="andra">Ändra namn och info</button>`;if(ort&&m.name)h+=`<button class="kn" data-a="bef">Generera befolkning</button>`;if(p.m)h+=`<button class="kn r" data-a="bort">${p.fast?"Töm infon":"Ta bort platsen"}</button>`;}
   const nara=allaPlatser().filter(a=>nyckel(a)!==nyckel(p)&&a.r===p.r).map(a=>[mil([a.x,a.y],[p.x,p.y]),a]).sort((a,b)=>a[0]-b[0]).slice(0,4);
   if(nara.length)h+="<h3>I närheten (fågelvägen)</h3><ul>"+nara.map((a,i)=>`<li><button data-n="${i}">${esc(a[1].n)}<span>${milT(a[0])}</span></button></li>`).join("")+"</ul>";
-  panel(p.n,(TYPER[p.farg]||"Plats")+" i "+NAMN[p.r]+"s rike"+(m.dold?" · dold för spelare":""),h);
+  panel(p.n,(TYPER[p.farg]||"Plats")+" i "+NAMN[p.r]+"s rike"+(isDM?m.visad?" · visas för spelarna":" · dold för spelarna":""),h);
   const I=$("rk-inne");I.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{const a=nara[+b.dataset.n][1];map.panTo(ll(a.x,a.y));visaPlats(a);});
   const on=(a,f)=>{const b=I.querySelector(`[data-a=${a}]`);if(b)b.onclick=f;};
-  on("stad",()=>{stangPanel();openCityMap(key);});on("andra",()=>andra(p));on("bef",()=>generatePopulation(key));on("bort",()=>{deletePoint(p.i);});
+  on("stad",()=>{stangPanel();openCityMap(key);});on("andra",()=>andra(p));on("visad",()=>sattVisad(p));on("bef",()=>generatePopulation(key));on("bort",()=>{deletePoint(p.i);});
   if(innerWidth<=760){const pt=map.latLngToContainerPoint(ll(p.x,p.y)),hh=map.getSize().y;if(pt.y>hh*.34)map.panBy([0,pt.y-hh*.2]);}
   else{const pt=map.latLngToContainerPoint(ll(p.x,p.y)),b=map.getSize().x-400;if(pt.x>b)map.panBy([pt.x-b+60,0]);}
 }
+/* ett tryck: visa eller dölj platsen för spelarna */
+async function sattVisad(p){
+  if(!window.__rkLaddat)return alert("Kartans data har inte laddats än. Vänta tills det står Synkad och försök igen.");
+  let m=p.i>=0?savedData[p.i]:null,ny=false;
+  if(!m){const c=ll(p.x,p.y).map(Math.round);m={name:p.n,type:p.farg,coords:c,pop:"",pol:"",res:"",danger:"",leaders:"",allies:"",desc:"",secret:"",kid:p.kid||"",orig:""};savedData.push(m);ny=true;}
+  m.visad=!m.visad;const igen=()=>{rita();const q=allaPlatser().find(a=>nyckel(a)===nyckel(p));if(q&&vald&&nyckel(vald)===nyckel(p))visaPlats(q);};
+  igen();status("Sparar...");
+  try{await persistSavedDataToCloud();status("✅ Sparat");}catch(e){m.visad=!m.visad;if(ny){const i=savedData.indexOf(m);if(i>=0)savedData.splice(i,1);}igen();status("❌ Inte sparat");alert("Det gick inte att spara. "+e.message);}
+}
 function andra(p){
   stangPanel();if(!window.__rkLaddat)return alert("Kartans data har inte laddats än. Vänta tills det står Synkad och försök igen.");
-  if(p.i>=0)prepareEdit(p.i);else{const c=ll(p.x,p.y);switchTab("place");setEditorOpen(true);$("node-name").value=p.n;$("node-type").value=p.farg;$("edit-index").value="-1";$("node-dold").checked=false;currentCoords=[Math.round(c[0]),Math.round(c[1])];}
+  if(p.i>=0)prepareEdit(p.i);else{const c=ll(p.x,p.y);switchTab("place");setEditorOpen(true);$("node-name").value=p.n;$("node-type").value=p.farg;$("edit-index").value="-1";$("node-visad").checked=false;currentCoords=[Math.round(c[0]),Math.round(c[1])];}
   window.__rkKid=p.kid||"";window.__rkOrig=p.n;
 }
 function namnPanel(id,n,vad){
@@ -218,18 +229,18 @@ function namnPanel(id,n,vad){
 function toppPanel(id,n,h){if(isDM)return namnPanel(id,n,"Bergstopp");panel(n,"Bergstopp",`<dl><dt>Höjd</dt><dd>${h.toLocaleString("sv-SE")} m</dd></dl>`);}
 function status(t){const e=$("cloud-status");if(e)e.innerText=t;}
 /* egna namn på landskap, vatten och berg: fliken "Kartnamn" */
-async function hamtaNamn(){try{const r=await fetch(scriptURL+"?sheet=Kartnamn"),j=await r.json();kartnamn={};j.forEach(a=>{if(a&&a[0]&&a[1]&&String(a[0]).includes("/"))kartnamn[a[0]]=String(a[1]);});namnKlara=true;rita();}catch(e){}}
+async function hamtaNamn(){try{const j=await VH.hamta("sheet=Kartnamn");kartnamn={};j.forEach(a=>{if(a&&a[0]&&a[1]&&String(a[0]).includes("/"))kartnamn[a[0]]=String(a[1]);});namnKlara=true;rita();}catch(e){}}
 async function sparaNamn(id,v){
   if(!namnKlara){await hamtaNamn();if(!namnKlara)return alert("Når inte kalkylarket just nu, så namnet kan inte sparas. Försök igen om en stund.");}
   if(v)kartnamn[id]=v;else delete kartnamn[id];stangPanel();rita();status("📤 Sparar...");
-  try{await fetch(scriptURL+"?sheet=Kartnamn",{method:"POST",mode:"no-cors",body:JSON.stringify([["id","namn"],...Object.entries(kartnamn)])});status("✅ Sparat");}catch(e){status("❌ Namnet sparades inte");}
+  try{await VH.skicka([["id","namn"],...Object.entries(kartnamn)],"Kartnamn");status("✅ Sparat");}catch(e){status("❌ Namnet sparades inte");alert("Namnet sparades inte. "+e.message);}
 }
 
 /* ---------- start ---------- */
 const box=$("map");box.style.background="#a9cfd3";
 const yta=document.createElement("div");yta.innerHTML=`<div id="rk-topp"><button class="rk-k" id="rk-hem">← Hela världen</button><button class="rk-k" id="rk-fk">Teckenförklaring</button></div><div id="rk-tips"></div><nav id="rk-valj" aria-label="Välj rike">${RIKEN.map(r=>`<button class="rk-k" id="rk-b-${r}">${NAMN[r]}</button>`).join("")}</nav><section id="rk-panel" aria-live="polite"><header><div><h2 id="rk-rub"></h2><p id="rk-und"></p></div><button class="stang" id="rk-stang" aria-label="Stäng">✕</button></header><div class="inne" id="rk-inne"></div></section>`;
 [...yta.children].forEach(e=>{box.appendChild(e);L.DomEvent.disableClickPropagation(e);L.DomEvent.disableScrollPropagation(e);});
-$("rk-hem").onclick=()=>varlden();$("rk-stang").onclick=()=>stangPanel();RIKEN.forEach(r=>$("rk-b-"+r).onclick=()=>oppna(r));
+$("rk-panel").addEventListener("click",e=>e.stopPropagation());$("rk-hem").onclick=()=>varlden();$("rk-stang").onclick=()=>stangPanel();RIKEN.forEach(r=>$("rk-b-"+r).onclick=()=>oppna(r));
 $("rk-fk").onclick=()=>panel("Teckenförklaring",NAMN[rike]+"s rike",`<img class="fk" src="forklaring_${rike}.webp" alt="Teckenförklaring för vägar, terräng och orter">`);
 RIKEN.forEach(r=>{const y=ytor[r]=L.polygon(D[r].kust.map(p=>[p.map(q=>ll(q[0],q[1]))]),{color:"#fffaf0",weight:2.500,opacity:0,fillColor:"#fffaf0",fillOpacity:0,bubblingMouseEvents:true});y.addTo(map);
   y.on("mouseover",()=>{if(rike!==r&&!placingMode)y.setStyle({opacity:.95,fillOpacity:rike?.25:.12});});y.on("mouseout",()=>y.setStyle({opacity:0,fillOpacity:0}));y.on("click",()=>{if(!placingMode&&rike!==r)oppna(r);});});
@@ -240,6 +251,6 @@ window.RK={rita,oppna,varlden,
   dolj(){dold=true;stangPanel();if(lager)lager.clearLayers();[basL,rikeL,...Object.values(ytor)].forEach(l=>l&&map.removeLayer(l));["rk-topp","rk-valj"].forEach(i=>$(i).style.display="none");},
   visa(){dold=false;["rk-topp","rk-valj"].forEach(i=>$(i).style.display="");Object.values(ytor).forEach(l=>l.addTo(map));const r=rike;rike=null;rikeL=null;r?oppna(r):varlden();},
   namn(){return kartnamn;},plats(n){return allaPlatser().find(p=>p.n===n);},visaPlats};
-knappar();let f=null;try{if(/storstad/.test(document.referrer))f=sessionStorage.getItem("rk_rike");}catch(e){}
+knappar();let f=null;try{if(/storstad/.test(document.referrer)||sessionStorage.getItem("vh_ater"))f=sessionStorage.getItem("rk_rike");sessionStorage.removeItem("vh_ater");}catch(e){}
 f&&D[f]?oppna(f):varlden();hamtaNamn();
 })();

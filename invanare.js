@@ -3,14 +3,14 @@
    sätt window.STADSNAMN före inladdning, ha sidans boxar (#bygg, #sparat …) och variablerna LAY, CITY, CACHE, V från kartkoden. */
 const STADSNAMN=window.STADSNAMN||"stad";
 // ===== SPARANDE, STABILA ID:N OCH ANTECKNINGAR =====
-const GENVER="2026-12-20",LSK="vh_noter_"+STADSNAMN,SYNK="vh_sync_url_"+STADSNAMN;
+const GENVER="2026-12-20",LSK="vh_noter_"+STADSNAMN,SPEL=!!window.SPELARE;
 let NOTER={},BIDS={},SELB=null,SYNT=null;
-try{NOTER=JSON.parse(localStorage.getItem(LSK)||"{}")||{};}catch(e){NOTER={};}
+if(!SPEL)try{NOTER=JSON.parse(localStorage.getItem(LSK)||"{}")||{};}catch(e){NOTER={};}
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nu=()=>new Date().toISOString();
 function synSt(t){const e=document.getElementById("syn");if(e)e.textContent=t||"";}
-function lagra(){try{localStorage.setItem(LSK,JSON.stringify(NOTER));}catch(e){synSt("Kunde inte spara i webbläsaren – använd Spara till fil!");}
-  clearTimeout(SYNT);if(localStorage.getItem(SYNK))SYNT=setTimeout(skickaSynk,1500);}
+function lagra(){if(SPEL)return;try{localStorage.setItem(LSK,JSON.stringify(NOTER));}catch(e){synSt("Kunde inte spara i webbläsaren – använd Spara till fil!");}
+  clearTimeout(SYNT);SYNT=setTimeout(skickaSynk,1500);}
 // ID = stadsdel + husets läge (2 m-ruta). Samma stad och samma seed ger alltid samma ID.
 function idLista(di){if(BIDS[di])return BIDS[di];const used=new Set(),d=LAY.D[di];
   return BIDS[di]=CACHE[di].bygg.map(b=>{const id0=d.id+":"+Math.round(b.x/2)+"_"+Math.round(b.y/2);let id=id0,k=0;while(used.has(id))id=id0+"."+(++k);used.add(id);return id;});}
@@ -25,17 +25,17 @@ function omkoppla(di,tyst){const ids=idLista(di),B=CACHE[di].bygg,dn=LAY.D[di].i
     else if(!n.vilse){n.vilse=true;ch=true;}}
   if(ch&&!tyst){lagra();listaNoter();}return ch;}
 function markera(){document.querySelectorAll("#det .dg").forEach(g=>{const di=+g.dataset.d;if(!CACHE[di])return;const ids=idLista(di);
-  g.querySelectorAll(".bh").forEach(e=>{const n=NOTER[ids[+e.dataset.i]];e.classList.toggle("not",!!(n&&!n.raderad));});});
+  g.querySelectorAll(".bh").forEach(e=>{const n=NOTER[ids[+e.dataset.i]];e.classList.toggle("not",!SPEL&&!!(n&&!n.raderad));});});
   if(SELB){const g=document.querySelector(`#det .dg[data-d="${SELB.di}"] .bh[data-i="${SELB.i}"]`);if(g)g.classList.add("sel");}}
 window.SELB_ID=()=>typeof SELB!=="undefined"&&SELB?SELB.id:null;
-function valjBygg(di,i,el){if(!KLAR){try{allaStegSynk();}catch(e){console.error(e);}}const b=CACHE[di].bygg[i],id=idLista(di)[i],n=NOTER[id]&&!NOTER[id].raderad?NOTER[id]:null;SELB={di,i,id};
+function valjBygg(di,i,el){if(!KLAR){try{allaStegSynk();}catch(e){console.error(e);}}const b=CACHE[di].bygg[i],id=idLista(di)[i],n=NOTER[id]&&!NOTER[id].raderad?NOTER[id]:null;SELB={di,i,id};if(SPEL)return spelarRuta(di,i,id,b);
   const box=document.getElementById("bygg");box.style.display="";{const vt=document.getElementById("valt");if(vt)vt.style.display="none";}
   box.innerHTML=`<button class="sec sm stg" id="b_stang" title="Stäng">✕</button><h3>${esc(n&&n.namn||husNamn(id))}</h3><small>${b.typ==="Gård"?esc(gardsTyp(id).namn)+" – säljer "+esc(varorText(gardsTyp(id).varor)):b.typ==="Övrigt"?"Offentlig byggnad":esc(b.typ)} · ${b.vaningar} vån · ${b.yta_per_vaning} m² per våning · ${esc(LAY.D[di].namn)}</small><br><button class="sec sm" id="b_hus">🏠 Zooma till huset på kartan</button>
-  ${window.VAROR?(b.typ==="Gård"?VAROR.gard(gardsTyp(id).varor,id,gardsTyp(id).yrke):VAROR.html(b,di,id)):""}
+  ${oppetHtml(b)}${window.VAROR?(b.typ==="Gård"?VAROR.gard(gardsTyp(id).varor,id,gardsTyp(id).yrke):VAROR.html(b,di,id)):""}
   <details${n?" open":""} style="margin-top:6px"><summary>Eget namn och anteckning</summary>
-  <label><small>Eget namn (t.ex. Bagarn Olles hus)</small><input type="text" id="b_namn" placeholder="${esc(NAMN[id]||b.namn)}"></label>
+  <label><small>Eget namn${b.typ==="Bostad"||b.typ==="Gård"?" (bara du ser det)":" (spelarna ser det)"}</small><input type="text" id="b_namn" placeholder="${esc(NAMN[id]||b.namn)}"></label>
   <label><small>Boende / ägare</small><input type="text" id="b_boende"></label>
-  <label><small>Anteckning</small><textarea id="b_notis"></textarea></label>
+  <label><small>Anteckning (bara du ser den)</small><textarea id="b_notis"></textarea></label>
   <small id="b_id" style="user-select:all">ID: ${esc(id)}</small><br><button class="sec sm" id="b_bort">Ta bort anteckning</button></details>`;
   document.getElementById("b_stang").onclick=()=>{box.style.display="none";document.querySelectorAll(".bh.sel").forEach(x=>x.classList.remove("sel"));};
   {const bh=document.getElementById("b_hus");if(bh)bh.onclick=tillHuset;}
@@ -49,7 +49,24 @@ function valjBygg(di,i,el){if(!KLAR){try{allaStegSynk();}catch(e){console.error(
   ["b_namn","b_boende","b_notis"].forEach(k=>document.getElementById(k).oninput=()=>{clearTimeout(valjBygg.t);valjBygg.t=setTimeout(ev,400);});
   document.getElementById("b_bort").onclick=()=>{["b_namn","b_boende","b_notis"].forEach(k=>document.getElementById(k).value="");ev();};
   try{visaBoende(di,i,id);}catch(e){console.error(e);}}
-function listaNoter(){const el=document.getElementById("nlista");if(!el)return;const q=document.getElementById("sok").value.trim().toLowerCase();
+// ===== ÖPPETTIDER OCH SPELARENS HUSRUTA =====
+function oppetHtml(b){return `<div class="opp" data-typ="${esc(b.typ)}" data-namn="${esc(b.namn)}">${oppetTxt(b.typ,b.namn)}</div>`;}
+function oppetTxt(typ,namn){const K=window.KLOCKA,o=VH.oppet(typ,namn,K&&(d=>K.dagInfo(Math.max(1,K.S.dag+d))),K&&K.S.min);return o?`${o.nu?`<b class="${o.ar?"":"st"}">${o.nu}</b><br>`:""}<small>${o.vecka}</small>`:"";}
+window.oppetUppd=()=>{const e=document.querySelector("#bygg .opp");if(!e)return;const t=oppetTxt(e.dataset.typ,e.dataset.namn);if(e._t!==t){e._t=t;e.innerHTML=t;}};
+const offentlig=b=>b.typ!=="Bostad"&&b.typ!=="Gård",slag=b=>b.typ==="Övrigt"?"Offentlig byggnad":b.typ==="Religiös"?"Tempel":b.typ;
+function spelarRuta(di,i,id,b){const box=document.getElementById("bygg"),off=offentlig(b);box.style.display="";{const vt=document.getElementById("valt");if(vt)vt.style.display="none";}
+  let v="";if(window.VAROR)v=b.typ==="Gård"?VAROR.gard(gardsTyp(id).varor,id,gardsTyp(id).yrke):off?VAROR.html(b,di,id):"";
+  box.innerHTML=`<button class="sec sm stg" id="b_stang" title="Stäng">✕</button><h3>${off?esc(husNamn(id)):b.typ}</h3><small>${off?esc(slag(b))+" · ":""}${esc(LAY.D[di].namn)}</small>${off?oppetHtml(b):""}${v}`;
+  {const vs=document.getElementById("vr_skala");if(vs)vs.remove();}
+  document.getElementById("b_stang").onclick=()=>{box.style.display="none";SELB=null;document.querySelectorAll(".bh.sel").forEach(x=>x.classList.remove("sel"));};}
+let HUSL=null;
+function listaHus(el,q){if(q.length<2){el.innerHTML="";return;}if(!KLAR){el.innerHTML="<small>Staden förbereds, träffarna visas strax.</small>";byggReg(listaNoter);return;}
+  if(!HUSL){HUSL=[];LAY.D.forEach((d,di)=>CACHE[di].bygg.forEach((b,i)=>{if(offentlig(b))HUSL.push({b,d,id:idLista(di)[i]});}));}
+  const T=HUSL.map(h=>[husNamn(h.id),h]).filter(([n,h])=>(n+" "+slag(h.b)+" "+h.b.namn+" "+h.d.namn).toLowerCase().includes(q)).sort((a,b)=>a[0].localeCompare(b[0],"sv")),R=T.slice(0,40);
+  el.innerHTML=R.length?R.map(([n,h],k)=>`<div class="nl" data-k="${k}"><div class="t"><b>${esc(n)}</b><small>${esc(slag(h.b))} · ${esc(h.d.namn)}</small></div></div>`).join("")+(T.length>40?`<small>Visar 40 av ${T.length}. Skriv mer för att begränsa.</small>`:""):"<small>Inga träffar.</small>";
+  el.querySelectorAll(".nl").forEach(r=>r.onclick=()=>{const h=R[+r.dataset.k][1];gaTill({dist:h.d.id,x:h.b.x,y:h.b.y,id:h.id});});}
+if(SPEL){document.getElementById("sok").placeholder="Butik, värdshus eller tempel…";document.getElementById("sokrub").textContent="Sök i staden";}
+function listaNoter(){if(SPEL)return listaHus(document.getElementById("nlista"),document.getElementById("sok").value.trim().toLowerCase());const el=document.getElementById("nlista");if(!el)return;const q=document.getElementById("sok").value.trim().toLowerCase();
   const L=levande().filter(n=>!q||[n.namn,n.boende,n.notis,n.yrke,n.typ,n.dist].join(" ").toLowerCase().includes(q)).sort((a,b)=>(a.namn||a.boende||"").localeCompare(b.namn||b.boende||"","sv"));
   el.innerHTML=L.length?L.map(n=>`<div class="nl" data-id="${esc(n.id)}"><div class="t"><b>${esc(n.namn||n.boende||n.typ)}</b>${n.vilse?' <span style="color:#e0a070">⚠ hittar inte huset</span>':""}<small>${esc([n.person?"person":"",n.yrke,n.boende,n.notis].filter(Boolean).join(" · ")||n.typ)}</small></div></div>`).join(""):`<small>${levande().length?"Inga träffar.":""}</small>`;
   let rr=[];if(q.length>=2&&REG){rr=REG.filter(p=>p.s.includes(q)).slice(0,40);el.insertAdjacentHTML("beforeend",`<div style="padding:5px 0;border-top:1px solid #4a4740"><small>Invånare (${REG.filter(p=>p.s.includes(q)).length} träffar${rr.length>=40?", visar 40":""})</small></div>`+rr.map((p,k)=>`<div class="nl rg" data-k="${k}"><div class="t"><b>${esc(p.namn)}</b>, ${p.alder} år<small>${esc(p.yrke)} · ${esc(p.roll)}</small></div></div>`).join(""));}
@@ -64,7 +81,7 @@ function gaTill(n){if(!n)return;const di=LAY.D.findIndex(d=>d.id===n.dist);if(di
 document.getElementById("sok").oninput=listaNoter;
 // ---- sammanslagning (nyast vinner) ----
 function slaIhop(inn){let n=0;for(const x of Object.values(inn||{})){if(!x||!x.id)continue;const a=NOTER[x.id];if(!a||(x.andrad||"")>(a.andrad||"")){NOTER[x.id]=x;n++;}}return n;}
-function sparaLokalt(){try{localStorage.setItem(LSK,JSON.stringify(NOTER));}catch(e){synSt("Kunde inte spara i webbläsaren – använd Spara till fil!");}}
+function sparaLokalt(){if(SPEL)return;try{localStorage.setItem(LSK,JSON.stringify(NOTER));}catch(e){synSt("Kunde inte spara i webbläsaren – använd Spara till fil!");}}
 function efterIhop(skicka){let ch=false;Object.keys(CACHE).forEach(i=>{if(omkoppla(+i,true))ch=true;});if(ch||skicka)lagra();else sparaLokalt();listaNoter();markera();}
 // ---- fil ----
 document.getElementById("exp").onclick=()=>{const blob=new Blob([JSON.stringify({stad:STADSNAMN,genver:GENVER,stil:(window.GRIDSTIL||new URLSearchParams(location.search).get('stil')||'plan'),noter:NOTER},null,1)],{type:"application/json"});
@@ -72,9 +89,9 @@ document.getElementById("exp").onclick=()=>{const blob=new Blob([JSON.stringify(
 document.getElementById("imp").onclick=()=>document.getElementById("impf").click();
 document.getElementById("impf").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);const n=slaIhop(j.noter||j);efterIhop(true);synSt(n+" anteckningar inlästa"+(j.genver&&j.genver!==GENVER?" (filen är från en annan version – husen matchas på läge)":"")+".");}catch(e){synSt("Kunde inte läsa filen: "+e.message);}};r.readAsText(f);ev.target.value="";};
 // ---- delad synk (Google Apps Script, se Code.gs) ----
-async function hamtaSynk(){const u=localStorage.getItem(SYNK);if(!u)return;try{const r=await fetch(u+(u.includes("?")?"&":"?")+"stad="+encodeURIComponent(STADSNAMN));const j=await r.json();const n=slaIhop(j.noter);if(n)efterIhop();synSt(n?n+" nya/ändrade hämtade.":"");}catch(e){synSt("Kunde inte hämta synk: "+e.message);}}
-async function skickaSynk(){const u=localStorage.getItem(SYNK);if(!u)return;try{synSt("Sparar delat…");const r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({stad:STADSNAMN,noter:NOTER})});const j=await r.json();if(j.noter&&slaIhop(j.noter))efterIhop();synSt(j.ok?"Delat sparat "+new Date().toLocaleTimeString("sv-SE"):"Synk-fel: "+(j.fel||"okänt"));}catch(e){synSt("Kunde inte spara delat: "+e.message);}}
-document.getElementById("synk").onclick=()=>{const nu0=localStorage.getItem(SYNK)||"";const u=prompt("Klistra in webbadressen till ditt Apps Script (tomt = stäng av delad synk):",nu0);if(u===null)return;if(!u.trim()){localStorage.removeItem(SYNK);synSt("Delad synk avstängd.");return;}localStorage.setItem(SYNK,u.trim());hamtaSynk().then(skickaSynk);};
+async function hamtaSynk(){try{const j=await VH.hamta("stad="+encodeURIComponent(STADSNAMN));if(SPEL){NOTER=j.noter||{};Object.keys(CACHE).forEach(i=>omkoppla(+i,true));return;}
+  const n=slaIhop(j.noter);if(n)efterIhop();synSt(n?n+" nya/ändrade hämtade.":"");}catch(e){if(!SPEL)synSt("Kunde inte hämta: "+(e.nat?"ingen kontakt":e.message));}}
+async function skickaSynk(){try{synSt("Sparar…");const j=await VH.skicka({stad:STADSNAMN,noter:NOTER});if(j.noter&&slaIhop(j.noter))efterIhop();synSt("Sparat "+new Date().toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"}));}catch(e){synSt("⚠ Inte sparat i kalkylarket: "+(e.nat?"ingen kontakt":e.message));}}
 window.addEventListener("load",()=>{listaNoter();hamtaSynk();setTimeout(()=>{try{byggReg();}catch(e){console.error(e);}},2500);});
 setInterval(()=>{if(!document.hidden)hamtaSynk();},60000);
 // ===== INVÅNARE: skapas av husets ID, alltid samma människor =====

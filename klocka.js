@@ -1,7 +1,7 @@
 /* klocka.js – klocka, dagsrutiner och gående människor.
    Kräver invanare.js (HUSH, IDX, ARB, hushall, husNamn, persOvr …) och kartkoden (LAY, CACHE, V, ap, valj, valjBygg, gaTillPers). */
 (function(){
-const TIDK="vh_tid_"+(window.STADSNAMN||"stad");
+const TIDK="vh_tid_"+(window.STADSNAMN||"stad")+(window.SPELARE?"_sp":"");
 function torgNar(d,pos){const all=[];LAY.D.forEach((dd,di)=>{const tp=CACHE[di]&&CACHE[di].info&&CACHE[di].info.torgPos;if(tp)tp.forEach(t=>all.push({x:t[0],y:t[1],r:t[2],d:di}));});
   let best=null,bd=1e18;for(const t of all){const q=Math.hypot(t.x-pos.x,t.y-pos.y)+(t.d===d?-300:0);if(q<bd){bd=q;best=t;}}return best;}
 // hälften av bönderna säljer på närmaste torg, resten sprids på stadens övriga torg (större torg får fler)
@@ -11,10 +11,8 @@ const VDAG=["Måndag","Tisdag","Onsdag","Torsdag","Fredag","Lördag","Söndag"];
 const MAN=["Januari","Februari","Mars","April","Maj","Juni","Juli","Augusti","September","Oktober","November","December"];
 const S={min:420,dag:1,fart:0,dir:1,visa:true,d0:90,w0:0,ar0:412};
 try{const j=JSON.parse(localStorage.getItem(TIDK)||"null");if(j&&typeof j.min==="number"){S.min=j.min;S.dag=j.dag||1;if(j.d0!=null)S.d0=j.d0;if(j.w0!=null)S.w0=j.w0;if(j.ar0!=null)S.ar0=j.ar0;}}catch(e){}
-const SPELARE=new URLSearchParams(location.search).has("spelare");
-{const u=new URLSearchParams(location.search).get("sync");if(u){try{localStorage.setItem("vh_sync_url_"+(window.STADSNAMN||"stad"),u);}catch(e){}}}
-const SYNKU=()=>{try{return localStorage.getItem("vh_sync_url_"+(window.STADSNAMN||"stad"))||"";}catch(e){return"";}};
-const DMK="vh_dmkod_"+(window.STADSNAMN||"stad"),STK="vh_stat_"+(window.STADSNAMN||"stad");
+// Spelare har egna sparplatser på enheten, så att spelarvyn aldrig blandas ihop med DM:ens klocka och händelser
+const SPELARE=!!window.SPELARE,STK="vh_stat_"+(window.STADSNAMN||"stad")+(SPELARE?"_sp":"");
 let OFF=0,bestRtt=1e9;const NOWS=()=>Date.now()+OFF;
 function settOff(j,t0){if(!j||!j.nu)return;const t1=Date.now(),rtt=t1-t0,off=j.nu+rtt/2-t1;if(bestRtt>1e8||rtt<=bestRtt+30){OFF=off;bestRtt=rtt;}else bestRtt=bestRtt*1.03+1;}
 const inomPal=(x,y)=>{const P=window.PALATS;return !!P&&Math.hypot(x-P.c[0],y-P.c[1])<P.R-2;};
@@ -51,8 +49,12 @@ let stT=0;
 function publicera(){ST.ver=NOWS();stT=performance.now();try{localStorage.setItem(STK,JSON.stringify(ST));}catch(e){}pushST();}
 function klSatt(patch,kal){if(SPELARE)return;const tot=klTot();ST.klocka=Object.assign({},ST.klocka,{tot0:tot,t0:NOWS()},patch);if(patch.tot!=null){ST.klocka.tot0=Math.max(0,patch.tot);delete ST.klocka.tot;}if(kal)ST.kal=kal;tillampaKlocka();publicera();}
 let synkSt="",ARM=null,EVV="samling";
-async function pushST(){const u=SYNKU();if(!u||SPELARE)return;try{const t0=Date.now();const r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({a:"tillstand",stad:window.STADSNAMN,kod:localStorage.getItem(DMK)||"",state:ST})});const j=await r.json();settOff(j,t0);synkSt=j.ok===false?"⚠ "+(j.fel||"Servern nekade"):"✔ delad";}catch(e){synkSt="⚠ ingen kontakt";}}
-async function pollST(){const u=SYNKU();if(!u)return;try{const t0=Date.now();const r=await fetch(u+(u.includes("?")?"&":"?")+"a=tillstand&stad="+encodeURIComponent(window.STADSNAMN));const j=await r.json();settOff(j,t0);if(j.state&&j.state.ver>ST.ver&&performance.now()-stT>1500){ST=j.state;ST.typer=ST.typer||[];ST.handelser=ST.handelser||[];try{localStorage.setItem(STK,JSON.stringify(ST));}catch(e){}tillampaKlocka();urvalNu=true;handUI();}synkSt=SPELARE?"✔ följer DM:ens klocka":"✔ delad";}catch(e){synkSt="⚠ ingen kontakt";}}
+let hamtat=false,vantar=false;
+async function pushST(){if(SPELARE)return;if(!hamtat){vantar=true;return;}try{const t0=Date.now();const j=await VH.skicka({a:"tillstand",stad:window.STADSNAMN,state:ST});settOff(j,t0);synkSt="✔ delad";}catch(e){synkSt=e.nat?"⚠ ingen kontakt":"⚠ "+e.message;}}
+async function pollST(){try{const t0=Date.now();const j=await VH.hamta("a=tillstand&stad="+encodeURIComponent(window.STADSNAMN));settOff(j,t0);const forst=!hamtat;hamtat=true;
+  if(j.state&&(forst?j.state.ver>ST0ver:j.state.ver>ST.ver&&performance.now()-stT>1500||SPELARE&&JSON.stringify(j.state)!==stS)){ST=j.state;stS=JSON.stringify(ST);ST.typer=ST.typer||[];ST.handelser=ST.handelser||[];try{localStorage.setItem(STK,JSON.stringify(ST));}catch(e){}tillampaKlocka();urvalNu=true;handUI();}
+  else if(vantar)pushST();vantar=false;synkSt=SPELARE?"✔ följer DM:ens klocka":"✔ delad";}catch(e){synkSt="⚠ ingen kontakt";}}
+let stS="";const ST0ver=ST.ver;pollST();
 setInterval(()=>{if(!document.hidden)pollST();},2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollST();});
 const hh=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");};
 const FARTER=[["0,05 min/s",.05],["0,1 min/s",.1],["0,25 min/s",.25],["0,5 min/s",.5],["1 min/s",1],["2 min/s",2],["5 min/s",5],["20 min/s",20],["1 tim/s",60]];
@@ -68,8 +70,8 @@ if(sp){sp.insertAdjacentHTML("beforebegin",`<div class="box" id="klocka">
  <small id="kl_info" style="display:block;margin-top:4px"></small><small id="kl_syn" style="display:block;color:#f2c94c"></small>
  <div id="kl_hpag" style="font-size:13px"></div></div>`.replace(/SEL/g,"background:#26241f;color:#eee;border:1px solid #666;border-radius:6px;padding:5px"));}
 const $=id=>document.getElementById(id);
-if(SPELARE){const st=document.createElement("style");st.textContent="#klocka .dmk,#handbox,#instbox{display:none!important}";document.head.appendChild(st);}
-function visaTid(){const t=$("kl_tid");if(!t)return;t.textContent=hh(S.min);const di=dagInfo(S.dag);$("kl_dag").textContent=VDAG[di.wd]+" "+di.dom+" "+MAN[di.mo].toLowerCase()+", år "+di.ar;$("kl_sl").value=Math.floor(S.min)%1440;const pb=$("kl_play");if(pb)pb.textContent=ST.klocka.kor?"⏸ Paus":"▶ Starta";const sy=$("kl_syn");if(sy){const tx=!SYNKU()?"Klockan delas inte med spelarna":/^⚠/.test(synkSt)?synkSt+" med delningen":"";if(sy.textContent!==tx)sy.textContent=tx;}
+if(SPELARE){S.visa=false;}
+function visaTid(){const t=$("kl_tid");if(!t)return;t.textContent=hh(S.min);const di=dagInfo(S.dag);$("kl_dag").textContent=VDAG[di.wd]+" "+di.dom+" "+MAN[di.mo].toLowerCase()+", år "+di.ar;$("kl_sl").value=Math.floor(S.min)%1440;const pb=$("kl_play");if(pb)pb.textContent=ST.klocka.kor?"⏸ Paus":"▶ Starta";const sy=$("kl_syn");if(sy){const tx=/^⚠/.test(synkSt)?synkSt:"";if(sy.textContent!==tx)sy.textContent=tx;}
   const k=$("kl_kal");if(k)k.innerHTML=`${{vinter:"❄ Vinter",vår:"🌱 Vår",sommar:"☀ Sommar",höst:"🍂 Höst"}[di.sa]} · ☀ upp ${hh(di.up)}, ner ${hh(di.down)}`+(di.hog?`<br><b style="color:#f2c94c">🎉 ${di.hog.namn}</b> <small>(${{fest:"fest, allt stängt",festival:(di.hog.dn===1||di.hog.dn===di.hog.dt?"festivaldag, allt stängt":"festival, öppet men fest på kvällen"),spel:"spel vid Kolosseum",helg:"helgdag",marknad:"stor marknadsdag"}[di.hog.typ]+(di.hog.dt>1?" – dag "+di.hog.dn+" av "+di.hog.dt:"")})</small>`:"");}
 function sattTid(m){klSatt({tot:(S.dag-1)*1440+((m%1440)+1440)%1440});urvalNu=true;visaTid();}
 if(sp){$("kl_play").onclick=()=>{klSatt({kor:!ST.klocka.kor,fart:+$("kl_fart").value});};
@@ -79,8 +81,7 @@ if(sp){$("kl_play").onclick=()=>{klSatt({kor:!ST.klocka.kor,fart:+$("kl_fart").v
  $("kl_setd").onclick=()=>{const mo=+$("kl_man").value,dom=Math.max(1,Math.min(30,+$("kl_dom").value||1)),ar=+$("kl_ar").value||412,wdn=+$("kl_vd").value;let d0=((mo*30+dom-1)-(S.dag-1))%360;if(d0<0)d0+=360;const ar0=ar-Math.floor((S.dag-1+d0)/360),w0=((wdn-(S.dag-1))%7+7)%7;klSatt({},{d0,w0,ar0});urvalNu=true;visaTid();};
  $("kl_vis").onchange=()=>{S.visa=$("kl_vis").checked;urvalNu=true;};
  document.querySelectorAll("#klocka [data-h]").forEach(b=>b.onclick=()=>klSatt({tot:klTot()+ +b.dataset.h}));
- $("kl_spl").onclick=()=>{const u=SYNKU(),l=location.origin+location.pathname+"?spelare"+(u?"&sync="+encodeURIComponent(u):"");try{navigator.clipboard.writeText(l);}catch(e){}prompt(u?"Spelarlänk (kopierad). Spelarna följer din klocka:":"Spelarlänk. OBS: delad synk är inte påslagen (Inställningar > Delad synk), så klockan delas inte än:",l);};
- $("kl_kod").onclick=()=>{const k=prompt("DM-kod (samma som du satt som DMKOD i Apps Script; tomt = ingen):",localStorage.getItem(DMK)||"");if(k===null)return;try{localStorage.setItem(DMK,k.trim());}catch(e){}publicera();};
+ $("kl_spl").onclick=e=>VH.kopiera(VH.bas()+"storstad.html?stad="+encodeURIComponent(window.STADSNAMN),e.target);
  if(SPELARE)document.getElementById("klocka").classList.add("sp");visaTid();handUI();}
 // ---------- gatunät ----------
 const GR={ok:false};
@@ -355,7 +356,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.25,(now-(fr
   markUppd(now);foljUppd(now);if(mkOpen&&now-mkT>1500){mkT=now;try{marknadRita();}catch(e){}}if(now-vpT>400){vpT=now;vpUppd();}
   if(sp&&now-(frame.t||0)>120){frame.t=now;visaTid();}if(now-(frame.h||0)>1000){frame.h=now;try{handUI();}catch(e){}}
   const vk=V.map(x=>Math.round(x)).join(",");
-  if(!KLAR){const inf=$("kl_info");if(inf&&S.visa&&V[2]<=1500)inf.textContent="Förbereder staden… (några sekunder)";}else{const inf=$("kl_info");if(inf&&now-lastInfo>500){lastInfo=now;inf.textContent=V[2]>1500&&S.visa?"Zooma in för att se människorna.":"";}}
+  if(!KLAR){const inf=$("kl_info");if(inf&&S.visa&&V[2]<=1500)inf.textContent="Förbereder staden… (några sekunder)";}else{const inf=$("kl_info");if(inf&&now-lastInfo>500){lastInfo=now;if(window.oppetUppd)oppetUppd();inf.textContent=V[2]>1500&&S.visa?"Zooma in för att se människorna.":"";}}
   const stor=V[2]>1500||!S.visa;grp.style.display=stor?"none":"";
   natt.setAttribute("x",V[0]);natt.setAttribute("y",V[1]);natt.setAttribute("width",V[2]);natt.setAttribute("height",V[3]);natt.setAttribute("opacity",(S.visa||true)?nattOp(S.min).toFixed(3):"0");
   if(urvalNu||vk!==lastV||now-lastUrval>(S.fart>0?300:900)){urvalNu=false;lastV=vk;lastUrval=now;try{urval();}catch(e){console.error(e);}}
